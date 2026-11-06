@@ -131,8 +131,8 @@ public class ViewBindingTests
             "Test Game", DiscoveredGame.ManualLauncher, root,
             FiveMLocation.NotFound with { AppPath = root });
         var option = new GameOption(game) { IsSelected = true };
-        viewModel.GameOptions.Add(option);
-        viewModel.VisibleGameOptions.Add(option);
+        viewModel.Games.GameOptions.Add(option);
+        viewModel.Games.VisibleGameOptions.Add(option);
     }
 
     private static void Settle(Window window)

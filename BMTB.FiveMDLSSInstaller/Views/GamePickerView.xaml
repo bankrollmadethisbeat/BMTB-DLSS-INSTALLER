@@ -13,18 +13,18 @@
             </Grid.RowDefinitions>
 
             <StackPanel Grid.Row="0">
-                <TextBlock Style="{StaticResource CardLabelText}" Text="{Binding GamePickerTitle}" />
+                <TextBlock Style="{StaticResource CardLabelText}" Text="{Binding Games.GamePickerTitle}" />
                 <TextBlock Style="{StaticResource CaptionText}" Margin="0,8,0,0" TextWrapping="Wrap"
-                           Text="{Binding GameScanStatus}" />
+                           Text="{Binding Games.GameScanStatus}" />
                 <TextBlock Style="{StaticResource CaptionText}" Margin="0,4,0,0" FontSize="11.5"
-                           Text="{Binding LauncherSummary}" />
+                           Text="{Binding Games.LauncherSummary}" />
                 <TextBox Margin="0,14,0,0" MinHeight="34" FontSize="13"
                          ToolTip="Filter by game, launcher, or executable name"
-                         Text="{Binding GameSearchText, UpdateSourceTrigger=PropertyChanged}" />
+                         Text="{Binding Games.GameSearchText, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
 
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,14,0,0" MaxHeight="300">
-                <ItemsControl ItemsSource="{Binding VisibleGameOptions}">
+                <ItemsControl ItemsSource="{Binding Games.VisibleGameOptions}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:GameOption}">
                             <Grid Margin="0,0,0,8">
@@ -36,7 +36,7 @@
                                 <RadioButton Grid.Column="0" Style="{StaticResource SelectableCardStyle}"
                                              GroupName="DiscoveredGame"
                                              IsChecked="{Binding IsSelected, Mode=OneWay}"
-                                             Command="{Binding DataContext.SelectGameCommand,
+                                             Command="{Binding DataContext.Games.SelectGameCommand,
                                                        RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                              CommandParameter="{Binding}">
                                     <Grid>
@@ -67,7 +67,7 @@
                                 <Button Grid.Column="1" Style="{StaticResource LinkButton}" Content="REMOVE"
                                         VerticalAlignment="Center" Margin="10,0,0,0"
                                         Visibility="{Binding IsManual, Converter={StaticResource BoolToVisibility}}"
-                                        Command="{Binding DataContext.RemoveManualGameCommand,
+                                        Command="{Binding DataContext.Games.RemoveManualGameCommand,
                                                   RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                         CommandParameter="{Binding}" />
                             </Grid>
@@ -78,15 +78,15 @@
 
             <TextBlock Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center"
                        Style="{StaticResource CaptionText}" TextWrapping="Wrap" TextAlignment="Center" Margin="20"
-                       Visibility="{Binding HasVisibleGames, Converter={StaticResource BoolToVisibility},
+                       Visibility="{Binding Games.HasVisibleGames, Converter={StaticResource BoolToVisibility},
                                     ConverterParameter=invert}"
-                       Text="{Binding EmptyGamesMessage}" />
+                       Text="{Binding Games.EmptyGamesMessage}" />
 
             <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
                 <Button Style="{StaticResource SecondaryButton}" Content="ADD GAME" Margin="0,0,10,0" MinWidth="140"
-                        Command="{Binding AddGameCommand}"
-                        IsEnabled="{Binding IsScanningGames, Converter={StaticResource InverseBool}}"
-                        ToolTip="{Binding AddGameToolTip}" />
+                        Command="{Binding Games.AddGameCommand}"
+                        IsEnabled="{Binding Games.IsScanningGames, Converter={StaticResource InverseBool}}"
+                        ToolTip="{Binding Games.AddGameToolTip}" />
                 <Button Style="{StaticResource SecondaryButton}" Content="CLOSE" MinWidth="120"
                         Command="{Binding CloseOverlayCommand}" />
             </StackPanel>

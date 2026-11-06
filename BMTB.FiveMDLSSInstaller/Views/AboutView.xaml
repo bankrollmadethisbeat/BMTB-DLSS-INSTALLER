@@ -35,21 +35,21 @@
                                         <Run Text="{Binding VersionLabel, Mode=OneWay}"
                                              Foreground="{StaticResource TextPrimaryBrush}" />
                                         <Run Text="·" />
-                                        <Run Text="{Binding UpdateChannel, Mode=OneWay}" />
+                                        <Run Text="{Binding Updates.UpdateChannel, Mode=OneWay}" />
                                         <Run Text="channel" />
                                     </TextBlock>
-                                    <TextBlock Text="{Binding UpdateCheckStatus}"
+                                    <TextBlock Text="{Binding Updates.UpdateCheckStatus}"
                                                Style="{StaticResource CaptionText}" Margin="0,4,0,0"
                                                FontSize="11.5" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal">
                                     <Button Style="{StaticResource SecondaryButton}" Content="CHECK NOW"
-                                            Command="{Binding CheckForUpdatesManuallyCommand}"
+                                            Command="{Binding Updates.CheckForUpdatesManuallyCommand}"
                                             MinHeight="32" Padding="12,6" FontSize="11.5" />
                                     <Button Style="{StaticResource PrimaryButton}" Content="UPDATE NOW"
-                                            Command="{Binding ViewUpdateCommand}" MinHeight="32"
+                                            Command="{Binding Updates.ViewUpdateCommand}" MinHeight="32"
                                             Padding="12,6" FontSize="11.5" Margin="8,0,0,0"
-                                            Visibility="{Binding UpdateAvailable,
+                                            Visibility="{Binding Updates.UpdateAvailable,
                                                          Converter={StaticResource BoolToVisibility}}" />
                                 </StackPanel>
                             </Grid>

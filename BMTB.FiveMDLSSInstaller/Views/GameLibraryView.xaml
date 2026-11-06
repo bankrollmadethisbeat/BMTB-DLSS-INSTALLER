@@ -14,7 +14,7 @@
         <!-- Update banner -->
         <Border Grid.Row="0" Style="{StaticResource SubCardStyle}" Margin="0,0,0,12" Padding="12,8"
                 Background="#FF101711" BorderBrush="#FF2F4A0B"
-                Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolToVisibility}}">
+                Visibility="{Binding Updates.UpdateAvailable, Converter={StaticResource BoolToVisibility}}">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -26,11 +26,11 @@
                 <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource CaptionText}"
                            Foreground="{StaticResource TextPrimaryBrush}">
                     <Run Text="BMTB" />
-                    <Run FontWeight="SemiBold" Text="{Binding UpdateVersionText, Mode=OneWay}" />
+                    <Run FontWeight="SemiBold" Text="{Binding Updates.UpdateVersionText, Mode=OneWay}" />
                     <Run Text="is available" />
                 </TextBlock>
                 <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="VIEW UPDATE"
-                        MinHeight="28" Padding="12,4" FontSize="11" Command="{Binding ViewUpdateCommand}" />
+                        MinHeight="28" Padding="12,4" FontSize="11" Command="{Binding Updates.ViewUpdateCommand}" />
             </Grid>
         </Border>
 
@@ -45,32 +45,32 @@
             <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
                 <TextBlock Text="LIBRARY" Style="{StaticResource CardLabelText}" />
                 <TextBlock Style="{StaticResource CaptionText}" Margin="0,5,0,0" TextWrapping="Wrap"
-                           Text="{Binding GameScanStatus}" />
+                           Text="{Binding Games.GameScanStatus}" />
             </StackPanel>
 
             <Grid Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
                 <TextBox MinHeight="36" FontSize="13" ToolTip="Filter by game, launcher, or executable name"
-                         Text="{Binding GameSearchText, UpdateSourceTrigger=PropertyChanged}" />
+                         Text="{Binding Games.GameSearchText, UpdateSourceTrigger=PropertyChanged}" />
                 <TextBlock Text="Search games" Style="{StaticResource CaptionText}" Margin="14,0,0,0"
                            VerticalAlignment="Center" IsHitTestVisible="False"
-                           Visibility="{Binding GameSearchText, Converter={StaticResource StringToVisibility},
+                           Visibility="{Binding Games.GameSearchText, Converter={StaticResource StringToVisibility},
                                         ConverterParameter=invert}" />
             </Grid>
 
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button Style="{StaticResource SecondaryButton}" Content="ADD GAME" MinWidth="116" MinHeight="36"
-                        FontSize="12" Padding="14,6" Margin="0,0,8,0" Command="{Binding AddGameCommand}"
-                        IsEnabled="{Binding IsScanningGames, Converter={StaticResource InverseBool}}" />
+                        FontSize="12" Padding="14,6" Margin="0,0,8,0" Command="{Binding Games.AddGameCommand}"
+                        IsEnabled="{Binding Games.IsScanningGames, Converter={StaticResource InverseBool}}" />
                 <Button Style="{StaticResource SecondaryButton}" Content="REFRESH" MinWidth="104" MinHeight="36"
-                        FontSize="12" Padding="14,6" Command="{Binding RefreshGamesCommand}"
-                        IsEnabled="{Binding IsScanningGames, Converter={StaticResource InverseBool}}" />
+                        FontSize="12" Padding="14,6" Command="{Binding Games.RefreshGamesCommand}"
+                        IsEnabled="{Binding Games.IsScanningGames, Converter={StaticResource InverseBool}}" />
             </StackPanel>
         </Grid>
 
         <!-- Game tiles -->
         <Grid Grid.Row="2">
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,4,0">
-                <ItemsControl ItemsSource="{Binding VisibleGameOptions}">
+                <ItemsControl ItemsSource="{Binding Games.VisibleGameOptions}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <WrapPanel Orientation="Horizontal" />
@@ -79,7 +79,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:GameOption}">
                             <Grid Width="176" Height="214" Margin="0,0,12,12">
-                                <Button Command="{Binding DataContext.SelectGameCommand,
+                                <Button Command="{Binding DataContext.Games.SelectGameCommand,
                                                   RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                         CommandParameter="{Binding}" ToolTip="{Binding PathDisplay}">
                                     <Button.Style>
@@ -172,7 +172,7 @@
                                         HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,40,0"
                                         Style="{StaticResource IconButton}" ToolTip="Remove from library"
                                         Visibility="{Binding IsManual, Converter={StaticResource BoolToVisibility}}"
-                                        Command="{Binding DataContext.RemoveManualGameCommand,
+                                        Command="{Binding DataContext.Games.RemoveManualGameCommand,
                                                   RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                         CommandParameter="{Binding}">
                                     <Path Data="{StaticResource IconClose}" Width="9" Height="9" Stretch="Uniform"
@@ -186,9 +186,9 @@
 
             <TextBlock VerticalAlignment="Center" HorizontalAlignment="Center" Style="{StaticResource CaptionText}"
                        TextWrapping="Wrap" TextAlignment="Center" Margin="24"
-                       Visibility="{Binding HasVisibleGames, Converter={StaticResource BoolToVisibility},
+                       Visibility="{Binding Games.HasVisibleGames, Converter={StaticResource BoolToVisibility},
                                     ConverterParameter=invert}"
-                       Text="{Binding EmptyGamesMessage}" />
+                       Text="{Binding Games.EmptyGamesMessage}" />
         </Grid>
 
         <!-- Selected game action bar -->
@@ -203,12 +203,12 @@
 
                 <Border Width="48" Height="48" CornerRadius="12" Background="#FF0B0E12" BorderBrush="#FF1E242C"
                         BorderThickness="1" VerticalAlignment="Center"
-                        Visibility="{Binding SelectedGame, Converter={StaticResource NullToVisibility}}">
+                        Visibility="{Binding Games.SelectedGame, Converter={StaticResource NullToVisibility}}">
                     <Border.Clip>
                         <RectangleGeometry RadiusX="12" RadiusY="12" Rect="0,0,48,48" />
                     </Border.Clip>
                     <Image Stretch="Uniform" Width="32" Height="32" RenderOptions.BitmapScalingMode="HighQuality"
-                           Source="{Binding SelectedGame.DisplayIcon}" />
+                           Source="{Binding Games.SelectedGame.DisplayIcon}" />
                 </Border>
 
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">

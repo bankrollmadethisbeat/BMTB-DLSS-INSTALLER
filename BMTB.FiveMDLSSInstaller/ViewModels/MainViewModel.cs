@@ -5,7 +5,6 @@ using BMTB.FiveMDLSSInstaller.Models;
 using BMTB.FiveMDLSSInstaller.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Win32;
 
 namespace BMTB.FiveMDLSSInstaller.ViewModels;
 
@@ -30,7 +29,9 @@ public enum OverlayKind
     Error
 }
 
-public sealed partial class MainViewModel : ObservableObject
+/// The window shell and the dashboard: detection, health checks, install, repair, and
+/// restore. The app updater and the game library live in their own view models.
+public sealed partial class MainViewModel : ObservableObject, IShell
 {
     private readonly LoggingService _log;
     private readonly FiveMDetectionService _fiveM;
@@ -43,21 +44,12 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly InstallStatusService _status;
     private readonly HealthCheckService _health;
     private readonly DiagnosticsService _diagnostics;
-    private readonly GitHubUpdateService _updates;
-    private readonly UpdateStateStore _updateState;
-    private readonly UpdateApplyService _updateApply;
-    private readonly GameLibraryService _library;
-    private readonly ManualGameStore _manualGames;
 
     private CancellationTokenSource? _operationCts;
     private FolderChangeWatcher? _pluginsWatcher;
     private InstallStatusKind? _lastStatusKind;
-    private GitHubReleaseInfo? _pendingRelease;
-    private string? _verifiedUpdatePath;
     private DlssPackageType _pendingPackage;
     private InstallOperation _pendingOperation = InstallOperation.Install;
-
-    private readonly Dictionary<string, System.Windows.Media.ImageSource?> _launcherIcons = new(StringComparer.OrdinalIgnoreCase);
 
     public MainViewModel(
         LoggingService log,
@@ -88,11 +80,18 @@ public sealed partial class MainViewModel : ObservableObject
         _status = status;
         _health = health;
         _diagnostics = diagnostics;
-        _updates = updates;
-        _updateState = updateState;
-        _updateApply = updateApply;
-        _library = library;
-        _manualGames = manualGames;
+
+        Updates = new UpdatesViewModel(this, log, updates, updateState, updateApply);
+        Games = new GameLibraryViewModel(this, log, fiveM, status, library, manualGames);
+
+        // Escape may only close the download overlay once the update is ready.
+        Updates.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(UpdatesViewModel.UpdateReadyToRestart))
+            {
+                DismissOverlayCommand.NotifyCanExecuteChanged();
+            }
+        };
 
         PackageOptions = new ObservableCollection<PackageOption>
         {
@@ -102,6 +101,10 @@ public sealed partial class MainViewModel : ObservableObject
 
         UseStageRows(InstallStageInfo.Ordered.Select(stage => stage.Label()));
     }
+
+    public UpdatesViewModel Updates { get; }
+
+    public GameLibraryViewModel Games { get; }
 
     // ---------------------------------------------------------------- state
 
@@ -123,13 +126,6 @@ public sealed partial class MainViewModel : ObservableObject
     public ObservableCollection<StageRow> StageRows { get; } = new();
 
     public ObservableCollection<PackageOption> PackageOptions { get; }
-
-    public ObservableCollection<GameOption> GameOptions { get; } = new();
-
-    public ObservableCollection<GameOption> VisibleGameOptions { get; } = new();
-
-    [ObservableProperty]
-    private GameOption? _selectedGame;
 
     // ---------------------------------------------------------------- FiveM
 
@@ -174,24 +170,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _showGenericGameWarning;
-
-    [ObservableProperty]
-    private string _gameScanStatus = "Reading game launchers...";
-
-    [ObservableProperty]
-    private string _launcherSummary = string.Empty;
-
-    [ObservableProperty]
-    private string _gameSearchText = string.Empty;
-
-    [ObservableProperty]
-    private bool _isScanningGames;
-
-    [ObservableProperty]
-    private bool _hasVisibleGames;
-
-    [ObservableProperty]
-    private string _emptyGamesMessage = "No games found yet.";
 
     // ------------------------------------------------------------------ GPU
 
@@ -299,36 +277,6 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private string _logText = string.Empty;
 
-    // -------------------------------------------------------------- updates
-
-    [ObservableProperty]
-    private bool _updateAvailable;
-
-    [ObservableProperty]
-    private string _updateVersionText = string.Empty;
-
-    [ObservableProperty]
-    private string _updateNotes = string.Empty;
-
-    [ObservableProperty]
-    private string _updateSummary = string.Empty;
-
-    [ObservableProperty]
-    private string _updateCheckStatus = "Not checked yet";
-
-    [ObservableProperty]
-    private double _downloadPercent;
-
-    [ObservableProperty]
-    private string _downloadDetail = string.Empty;
-
-    [ObservableProperty]
-    private string _downloadStage = "Downloading update";
-
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(DismissOverlayCommand))]
-    private bool _updateReadyToRestart;
-
     // ------------------------------------------------------------ constants
 
     public string AppTitle => IsDebugBuild
@@ -341,24 +289,11 @@ public sealed partial class MainViewModel : ObservableObject
 
     public string Disclaimer => AppConstants.Disclaimer;
 
-    public string UpdateChannel => UpdateConfig.UpdateChannel;
-
     public string LogFilePath => _log.LogFilePath;
 
-    public bool IsDebugBuild =>
-#if DEBUG
-        true;
-#else
-        false;
-#endif
+    public bool IsDebugBuild => AppConstants.IsDebugBuild;
 
     public string BrowseButtonText => IsDebugBuild ? "Choose Game" : "Choose FiveM";
-
-    public string GamePickerTitle => IsDebugBuild ? "CHOOSE A GAME" : "CHOOSE FIVEM";
-
-    public string AddGameToolTip => IsDebugBuild
-        ? "Pick a folder. The installer reads the game executable from that folder or a common subfolder such as bin\\x64."
-        : "Pick your FiveM.app folder.";
 
     // ------------------------------------------------------------- start-up
 
@@ -370,13 +305,13 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (IsDebugBuild)
         {
-            await ScanGamesAsync().ConfigureAwait(true);
+            await Games.ScanGamesAsync().ConfigureAwait(true);
         }
 
         // HTTP is already async. Do not hop to a worker thread: the result
         // must update the dashboard banner on the UI thread. The window is
         // already visible, so GitHub latency never blocks first paint.
-        await CheckForUpdatesAsync(userRequested: false).ConfigureAwait(true);
+        await Updates.CheckForUpdatesAsync(userRequested: false).ConfigureAwait(true);
     }
 
     private async Task DetectEverythingAsync()
@@ -569,7 +504,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         _lastStatusKind = InstallStatus.Kind;
-        UpdateInstallMarks();
+        Games.UpdateInstallMarks();
     }
 
     private string ExternalChangeNotice()
@@ -626,337 +561,8 @@ public sealed partial class MainViewModel : ObservableObject
     private async Task BrowseAsync()
     {
         Overlay = OverlayKind.GamePicker;
-        await ScanGamesAsync().ConfigureAwait(true);
+        await Games.ScanGamesAsync().ConfigureAwait(true);
     }
-
-    [RelayCommand]
-    private void AddGame()
-    {
-        if (IsScanningGames)
-        {
-            return;
-        }
-
-        var dialog = new OpenFolderDialog
-        {
-            Title = "Select the folder that contains the game executable",
-            Multiselect = false
-        };
-
-        if (Location.IsValid)
-        {
-            dialog.InitialDirectory = Location.AppPath;
-        }
-
-        if (dialog.ShowDialog() != true)
-        {
-            return;
-        }
-
-        var candidate = _fiveM.Validate(
-            dialog.FolderName,
-            FiveMLocationSource.UserSelected,
-            launcherName: DiscoveredGame.ManualLauncher);
-
-        if (!candidate.IsValid)
-        {
-            ShowToast(candidate.ValidationMessage ?? (IsDebugBuild
-                ? "No game executable was found in that folder."
-                : "Select your FiveM.app folder."));
-            return;
-        }
-
-        if (!IsDebugBuild && candidate.Kind != GameKind.FiveM)
-        {
-            ShowToast("Select your FiveM.app folder.");
-            return;
-        }
-
-        if (GameOptions.Any(option => PathSafety.SamePath(option.Game.Location.AppPath, candidate.AppPath)))
-        {
-            ShowToast($"{candidate.DisplayName} is already in the list.");
-            return;
-        }
-
-        _manualGames.Add(dialog.FolderName, candidate.DisplayName);
-
-        var option = new GameOption(ManualGameStore.FromLocation(candidate, dialog.FolderName));
-        ApplyGameVisuals(option);
-        GameOptions.Insert(0, option);
-        GameSearchText = string.Empty;
-        RefreshVisibleGames();
-
-        foreach (var game in GameOptions)
-        {
-            game.IsSelected = game == option;
-        }
-
-        SelectedGame = option;
-        ApplyLocation(candidate, announce: false);
-        _ = RefreshStatusAsync();
-
-        var exe = candidate.GameExecutableName;
-        ShowToast(string.IsNullOrWhiteSpace(exe)
-            ? $"Added {candidate.DisplayName}."
-            : $"Added {candidate.DisplayName} ({exe}).");
-    }
-
-    [RelayCommand]
-    private void RemoveManualGame(GameOption? option)
-    {
-        if (option is null || !option.IsManual)
-        {
-            return;
-        }
-
-        _manualGames.Remove(option.Game.InstallFolder);
-        GameOptions.Remove(option);
-        if (SelectedGame == option)
-        {
-            SelectedGame = GameOptions.FirstOrDefault();
-            if (SelectedGame is not null)
-            {
-                SelectedGame.IsSelected = true;
-                ApplyLocation(SelectedGame.Game.Location, announce: false);
-                _ = RefreshStatusAsync();
-            }
-        }
-        RefreshVisibleGames();
-        ShowToast($"{option.Title} was removed from the list.");
-    }
-
-    [RelayCommand]
-    private async Task SelectGameAsync(GameOption? option)
-    {
-        if (option is null)
-        {
-            return;
-        }
-
-        foreach (var game in GameOptions)
-        {
-            game.IsSelected = game == option;
-        }
-
-        SelectedGame = option;
-        ApplyLocation(option.Game.Location, announce: Overlay == OverlayKind.GamePicker);
-        Overlay = OverlayKind.None;
-        await RefreshStatusAsync().ConfigureAwait(true);
-    }
-
-    private async Task ScanGamesAsync()
-    {
-        if (IsScanningGames)
-        {
-            return;
-        }
-
-        IsScanningGames = true;
-        GameSearchText = string.Empty;
-        GameOptions.Clear();
-        RefreshVisibleGames();
-        GameScanStatus = "Reading game launchers...";
-        LauncherSummary = string.Empty;
-        EmptyGamesMessage = "Reading game launchers...";
-
-        var progress = new Progress<string>(status =>
-        {
-            GameScanStatus = status;
-            EmptyGamesMessage = status;
-        });
-
-        try
-        {
-            var scan = await _library.ScanMachineAsync(progress, fiveMOnly: !IsDebugBuild).ConfigureAwait(true);
-            GameOptions.Clear();
-            foreach (var game in scan.Games)
-            {
-                if (!IsDebugBuild && game.Location.Kind != GameKind.FiveM)
-                {
-                    continue;
-                }
-
-                var option = new GameOption(game)
-                {
-                    IsSelected = Location.IsValid && PathSafety.SamePath(Location.AppPath, game.Location.AppPath)
-                };
-                GameOptions.Add(option);
-            }
-
-            LauncherSummary = scan.LauncherSummary;
-            EmptyGamesMessage = IsDebugBuild
-                ? "No matching games. Add a game folder or try another search."
-                : "No matching FiveM install. Add your FiveM.app folder or try another search.";
-            MergeManualGames();
-            ApplyLibraryVisuals(scan.FoundLaunchers);
-            RefreshVisibleGames();
-            GameScanStatus = GameOptions.Count == 0
-                ? (IsDebugBuild
-                    ? "No game files were found. Add a folder that contains the game executable."
-                    : "FiveM was not found. Add your FiveM.app folder.")
-                : $"Found {GameOptions.Count} game{(GameOptions.Count == 1 ? "" : "s")}.";
-            SelectedGame = GameOptions.FirstOrDefault(option => option.IsSelected);
-        }
-        catch (Exception ex)
-        {
-            _log.Error("Game launcher scan failed.", ex);
-            GameScanStatus = IsDebugBuild
-                ? "Launchers could not be read. You can still add a game folder."
-                : "FiveM could not be read automatically. You can still add your FiveM.app folder.";
-            EmptyGamesMessage = GameScanStatus;
-            MergeManualGames();
-            ApplyLibraryVisuals(Array.Empty<DetectedLauncher>());
-            RefreshVisibleGames();
-        }
-        finally
-        {
-            IsScanningGames = false;
-        }
-    }
-
-    partial void OnGameSearchTextChanged(string value) => RefreshVisibleGames();
-
-    private void RefreshVisibleGames()
-    {
-        VisibleGameOptions.Clear();
-        var query = GameSearchText.Trim();
-
-        foreach (var option in GameOptions)
-        {
-            if (query.Length == 0
-                || option.Title.Contains(query, StringComparison.OrdinalIgnoreCase)
-                || option.LauncherName.Contains(query, StringComparison.OrdinalIgnoreCase)
-                || option.ExeDisplay.Contains(query, StringComparison.OrdinalIgnoreCase))
-            {
-                VisibleGameOptions.Add(option);
-            }
-        }
-
-        HasVisibleGames = VisibleGameOptions.Count > 0;
-    }
-
-    private void MergeManualGames()
-    {
-        foreach (var game in _manualGames.LoadValidGames(_fiveM))
-        {
-            if (!IsDebugBuild && game.Location.Kind != GameKind.FiveM)
-            {
-                continue;
-            }
-
-            if (GameOptions.Any(existing => PathSafety.SamePath(existing.Game.Location.AppPath, game.Location.AppPath)))
-            {
-                continue;
-            }
-
-            GameOptions.Add(new GameOption(game)
-            {
-                IsSelected = Location.IsValid && PathSafety.SamePath(Location.AppPath, game.Location.AppPath)
-            });
-        }
-    }
-
-    private void ApplyLibraryVisuals(IReadOnlyList<DetectedLauncher> launchers)
-    {
-        if (!IsDebugBuild)
-        {
-            return;
-        }
-
-        foreach (var option in GameOptions)
-        {
-            option.HasDlssInstalled = _status.HasBmtbInstall(option.Game.Location);
-        }
-
-        var snapshot = GameOptions.ToArray();
-        var foundLaunchers = launchers.Where(item => item.Found).ToArray();
-
-        _ = Task.Run(() =>
-        {
-            var map = new Dictionary<string, System.Windows.Media.ImageSource?>(StringComparer.OrdinalIgnoreCase);
-            foreach (var launcher in foundLaunchers)
-            {
-                var exe = GameLibraryService.ResolveLauncherExecutable(launcher.Name, launcher.Path);
-                map[launcher.Name] = NativeIconService.Extract(exe);
-            }
-
-            var dispatcher = Application.Current?.Dispatcher;
-            if (dispatcher is null)
-            {
-                return;
-            }
-
-            foreach (var option in snapshot)
-            {
-                map.TryGetValue(option.LauncherName, out var launcherIcon);
-                if (launcherIcon is null)
-                {
-                    var exe = GameLibraryService.ResolveLauncherExecutable(option.LauncherName);
-                    launcherIcon = NativeIconService.Extract(exe);
-                    if (launcherIcon is not null)
-                    {
-                        map[option.LauncherName] = launcherIcon;
-                    }
-                }
-
-                var icon = NativeIconService.Extract(option.Game.Location.LauncherPath);
-                dispatcher.InvokeAsync(() =>
-                {
-                    option.LauncherIcon = launcherIcon;
-                    option.Icon = icon;
-                });
-            }
-
-            dispatcher.InvokeAsync(() =>
-            {
-                foreach (var pair in map)
-                {
-                    _launcherIcons[pair.Key] = pair.Value;
-                }
-            });
-        });
-    }
-
-    private void ApplyGameVisuals(GameOption option)
-    {
-        if (!IsDebugBuild)
-        {
-            return;
-        }
-
-        option.HasDlssInstalled = _status.HasBmtbInstall(option.Game.Location);
-        option.Icon = NativeIconService.Extract(option.Game.Location.LauncherPath);
-
-        if (_launcherIcons.TryGetValue(option.LauncherName, out var launcherIcon))
-        {
-            option.LauncherIcon = launcherIcon;
-        }
-        else
-        {
-            var exe = GameLibraryService.ResolveLauncherExecutable(option.LauncherName);
-            option.LauncherIcon = NativeIconService.Extract(exe);
-            if (option.LauncherIcon is not null)
-            {
-                _launcherIcons[option.LauncherName] = option.LauncherIcon;
-            }
-        }
-    }
-
-    private void UpdateInstallMarks()
-    {
-        if (!IsDebugBuild)
-        {
-            return;
-        }
-
-        foreach (var option in GameOptions)
-        {
-            option.HasDlssInstalled = _status.HasBmtbInstall(option.Game.Location);
-        }
-    }
-
-    [RelayCommand]
-    private Task RefreshGamesAsync() => ScanGamesAsync();
 
     [RelayCommand]
     private void ShowPackagePicker()
@@ -1261,7 +867,7 @@ public sealed partial class MainViewModel : ObservableObject
     private bool CanDismissOverlay() => Overlay switch
     {
         OverlayKind.None => false,
-        OverlayKind.UpdateDownload => UpdateReadyToRestart,
+        OverlayKind.UpdateDownload => Updates.UpdateReadyToRestart,
         _ => true
     };
 
@@ -1290,181 +896,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand]
     private void CopyLog() => CopyToClipboard(LogText, "Log copied.");
-
-    // -------------------------------------------------------------- updates
-
-    [RelayCommand]
-    private async Task CheckForUpdatesAsync(bool userRequested)
-    {
-        if (userRequested)
-        {
-            UpdateCheckStatus = "Checking for updates...";
-        }
-
-        try
-        {
-            var result = await _updates.CheckAsync(userRequested).ConfigureAwait(true);
-            ApplyUpdateResult(result, userRequested);
-        }
-        catch (Exception ex)
-        {
-            _log.Warn($"Update check error: {ex.Message}");
-            UpdateCheckStatus = "Unable to check for updates right now.";
-        }
-    }
-
-    [RelayCommand]
-    private Task CheckForUpdatesManuallyAsync() => CheckForUpdatesAsync(userRequested: true);
-
-    private void ApplyUpdateResult(UpdateCheckResult result, bool userRequested)
-    {
-        var state = _updateState.Load();
-        UpdateCheckStatus = state.LastCheckedUtc is { } checkedAt
-            ? $"Last checked {checkedAt.ToLocalTime():dddd, HH:mm}"
-            : "Not checked yet";
-
-        switch (result.Outcome)
-        {
-            case UpdateCheckOutcome.UpdateAvailable when result.Release is not null:
-                _pendingRelease = result.Release;
-                UpdateAvailable = true;
-                UpdateVersionText = $"v{result.Release.Version}";
-                UpdateNotes = result.Release.Notes;
-                UpdateSummary = $"You are running {AppConstants.DisplayVersion}.";
-                UpdateCheckStatus = $"Update {UpdateVersionText} is available.";
-
-                if (userRequested)
-                {
-                    Overlay = OverlayKind.Update;
-                }
-
-                break;
-
-            case UpdateCheckOutcome.UpToDate:
-                UpdateAvailable = false;
-                if (userRequested)
-                {
-                    UpdateCheckStatus = "You are running the latest version.";
-                    ShowToast("You are running the latest version.");
-                }
-
-                break;
-
-            case UpdateCheckOutcome.Skipped:
-                UpdateAvailable = false;
-                break;
-
-            default:
-                UpdateAvailable = false;
-                if (userRequested && !string.IsNullOrWhiteSpace(result.Message))
-                {
-                    UpdateCheckStatus = result.Message!;
-                    ShowToast(result.Message!);
-                }
-
-                break;
-        }
-    }
-
-    [RelayCommand]
-    private void ViewUpdate() => Overlay = OverlayKind.Update;
-
-    [RelayCommand]
-    private void LaterUpdate()
-    {
-        // Deliberately not a permanent skip: the banner returns on a later check.
-        Overlay = OverlayKind.None;
-    }
-
-    [RelayCommand]
-    private void SkipUpdateVersion()
-    {
-        if (_pendingRelease is null)
-        {
-            return;
-        }
-
-        _updateState.SkipVersion(_pendingRelease.Version);
-        UpdateAvailable = false;
-        Overlay = OverlayKind.None;
-        ShowToast($"Version {_pendingRelease.Version} will be skipped.");
-    }
-
-    [RelayCommand]
-    private async Task UpdateNowAsync()
-    {
-        if (_pendingRelease is null)
-        {
-            return;
-        }
-
-        if (IsBusy)
-        {
-            ShowToast("Downloading an application update must wait until the current operation is finished.");
-            return;
-        }
-
-        Overlay = OverlayKind.UpdateDownload;
-        UpdateReadyToRestart = false;
-        DownloadPercent = 0;
-        DownloadStage = $"Downloading {UpdateVersionText}";
-        DownloadDetail = string.Empty;
-
-        var progress = new Progress<DownloadProgress>(update =>
-        {
-            DownloadPercent = update.Percent ?? 0;
-            DownloadDetail = update.TotalBytes is > 0
-                ? $"{Megabytes(update.BytesReceived)} / {Megabytes(update.TotalBytes!.Value)}  ·  {Megabytes((long)update.BytesPerSecond)}/s"
-                : $"{Megabytes(update.BytesReceived)} downloaded";
-        });
-
-        try
-        {
-            var result = await _updateApply
-                .DownloadAndVerifyAsync(_pendingRelease, progress)
-                .ConfigureAwait(true);
-
-            if (!result.Success || result.FilePath is null)
-            {
-                Overlay = OverlayKind.None;
-                ShowFailure("UPDATE VERIFICATION FAILED",
-                    result.Message ?? "The downloaded update could not be verified.",
-                    "The update was deleted and nothing was installed.");
-                return;
-            }
-
-            DownloadStage = "Update ready";
-            DownloadDetail = "BMTB will restart to finish updating.";
-            _verifiedUpdatePath = result.FilePath;
-            UpdateReadyToRestart = true;
-        }
-        catch (Exception ex)
-        {
-            _log.Error("Update download failed.", ex);
-            Overlay = OverlayKind.None;
-            ShowFailure("UPDATE FAILED", "The update could not be downloaded.", ex.ToString());
-        }
-    }
-
-    [RelayCommand]
-    private void RestartAndUpdate()
-    {
-        if (string.IsNullOrWhiteSpace(_verifiedUpdatePath))
-        {
-            return;
-        }
-
-        if (_updateApply.LaunchUpdater(_verifiedUpdatePath!))
-        {
-            Application.Current.Shutdown();
-        }
-        else
-        {
-            ShowFailure("UPDATE FAILED",
-                "The update helper could not be started.",
-                "Your current version is unchanged.");
-        }
-    }
 
     // --------------------------------------------------------- debug panel
 
@@ -1542,30 +973,17 @@ public sealed partial class MainViewModel : ObservableObject
 #endif
     }
 
-    [RelayCommand]
-    private async Task SimulateUpdateStateAsync(string? mode)
-    {
-#if DEBUG
-        if (!Enum.TryParse<UpdateSimulation>(mode, ignoreCase: true, out var simulation))
-        {
-            simulation = UpdateSimulation.Off;
-        }
-
-        _updates.Simulation = simulation;
-
-        var state = _updateState.Load();
-        state.LastCheckedUtc = null;
-        state.IgnoredVersion = null;
-        state.RateLimitResetUtc = null;
-        _updateState.Save(state);
-
-        await CheckForUpdatesAsync(userRequested: true).ConfigureAwait(true);
-#else
-        await Task.CompletedTask;
-#endif
-    }
-
     // ------------------------------------------------------------- helpers
+
+    void IShell.ShowToast(string message) => ShowToast(message);
+
+    void IShell.ShowFailure(string title, string message, string details) => ShowFailure(title, message, details);
+
+    async Task IShell.SelectLocationAsync(FiveMLocation location, bool announce)
+    {
+        ApplyLocation(location, announce);
+        await RefreshStatusAsync().ConfigureAwait(true);
+    }
 
     private void ShowFailure(string title, string message, string details)
     {
@@ -1620,8 +1038,6 @@ public sealed partial class MainViewModel : ObservableObject
             ShowToast("Windows would not allow copying right now.");
         }
     }
-
-    private static string Megabytes(long bytes) => $"{bytes / 1024d / 1024d:0.#} MB";
 
     private CancellationTokenSource? _toastCts;
 

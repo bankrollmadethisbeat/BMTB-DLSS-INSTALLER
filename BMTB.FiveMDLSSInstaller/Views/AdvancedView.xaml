@@ -94,9 +94,9 @@
                             </StackPanel>
 
                             <Button Style="{StaticResource LinkButton}" Content="Skip this version of BMTB"
-                                    Command="{Binding SkipUpdateVersionCommand}" Margin="0,12,0,0"
+                                    Command="{Binding Updates.SkipUpdateVersionCommand}" Margin="0,12,0,0"
                                     HorizontalAlignment="Left"
-                                    Visibility="{Binding UpdateAvailable,
+                                    Visibility="{Binding Updates.UpdateAvailable,
                                                  Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>
                     </Border>
@@ -139,31 +139,31 @@
                                         Command="{Binding SimulateInstallFailureCommand}"
                                         Margin="0,0,8,8" MinHeight="30" Padding="10,5" FontSize="11" />
                                 <Button Style="{StaticResource SecondaryButton}" Content="Update available"
-                                        Command="{Binding SimulateUpdateStateCommand}"
+                                        Command="{Binding Updates.SimulateUpdateStateCommand}"
                                         CommandParameter="UpdateAvailable"
                                         Margin="0,0,8,8" MinHeight="30" Padding="10,5" FontSize="11" />
                                 <Button Style="{StaticResource SecondaryButton}" Content="Update up to date"
-                                        Command="{Binding SimulateUpdateStateCommand}"
+                                        Command="{Binding Updates.SimulateUpdateStateCommand}"
                                         CommandParameter="UpToDate"
                                         Margin="0,0,8,8" MinHeight="30" Padding="10,5" FontSize="11" />
                                 <Button Style="{StaticResource SecondaryButton}" Content="Update offline"
-                                        Command="{Binding SimulateUpdateStateCommand}"
+                                        Command="{Binding Updates.SimulateUpdateStateCommand}"
                                         CommandParameter="Offline"
                                         Margin="0,0,8,8" MinHeight="30" Padding="10,5" FontSize="11" />
                                 <Button Style="{StaticResource SecondaryButton}" Content="Update hash fail"
-                                        Command="{Binding SimulateUpdateStateCommand}"
+                                        Command="{Binding Updates.SimulateUpdateStateCommand}"
                                         CommandParameter="HashFailure"
                                         Margin="0,0,8,8" MinHeight="30" Padding="10,5" FontSize="11" />
                                 <Button Style="{StaticResource SecondaryButton}" Content="Update missing asset"
-                                        Command="{Binding SimulateUpdateStateCommand}"
+                                        Command="{Binding Updates.SimulateUpdateStateCommand}"
                                         CommandParameter="MissingAsset"
                                         Margin="0,0,8,8" MinHeight="30" Padding="10,5" FontSize="11" />
                                 <Button Style="{StaticResource SecondaryButton}" Content="Update rate limited"
-                                        Command="{Binding SimulateUpdateStateCommand}"
+                                        Command="{Binding Updates.SimulateUpdateStateCommand}"
                                         CommandParameter="RateLimited"
                                         Margin="0,0,8,8" MinHeight="30" Padding="10,5" FontSize="11" />
                                 <Button Style="{StaticResource SecondaryButton}" Content="Updates off"
-                                        Command="{Binding SimulateUpdateStateCommand}" CommandParameter="Off"
+                                        Command="{Binding Updates.SimulateUpdateStateCommand}" CommandParameter="Off"
                                         Margin="0,0,8,8" MinHeight="30" Padding="10,5" FontSize="11" />
                             </WrapPanel>
                         </StackPanel>

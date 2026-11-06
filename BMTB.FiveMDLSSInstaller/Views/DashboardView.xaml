@@ -16,7 +16,7 @@
             <!-- Update banner: quiet, and only when something newer exists -->
             <Border Grid.Row="0" Style="{StaticResource SubCardStyle}" Margin="0,0,0,10" Padding="12,8"
                     Background="#101711" BorderBrush="#2F4A0B"
-                    Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolToVisibility}}">
+                    Visibility="{Binding Updates.UpdateAvailable, Converter={StaticResource BoolToVisibility}}">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -31,12 +31,12 @@
                     <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource CaptionText}"
                                Foreground="{StaticResource TextPrimaryBrush}">
                         <Run Text="BMTB" />
-                        <Run Text="{Binding UpdateVersionText, Mode=OneWay}" FontWeight="SemiBold" />
+                        <Run Text="{Binding Updates.UpdateVersionText, Mode=OneWay}" FontWeight="SemiBold" />
                         <Run Text="is available" />
                     </TextBlock>
 
                     <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="VIEW UPDATE"
-                            Command="{Binding ViewUpdateCommand}" MinHeight="28" Padding="12,4" FontSize="11" />
+                            Command="{Binding Updates.ViewUpdateCommand}" MinHeight="28" Padding="12,4" FontSize="11" />
                 </Grid>
             </Border>
 

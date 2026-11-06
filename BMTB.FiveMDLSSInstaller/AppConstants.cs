@@ -17,6 +17,15 @@ public static class AppConstants
     /// Where builds before 1.1 kept backups, inside the game folder. Migrated on first use.
     public const string LegacyBackupFolderName = "BMTB_DLSS5_Backup";
 
+    /// The test installer: any game folder, the game library, and the debug panel.
+    /// Release builds only ever touch FiveM.
+    public static bool IsDebugBuild { get; } =
+#if DEBUG
+        true;
+#else
+        false;
+#endif
+
     public static string Version { get; } = ResolveVersion();
 
     public static string DisplayVersion => "v" + Version;

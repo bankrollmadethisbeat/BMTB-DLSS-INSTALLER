@@ -5,18 +5,18 @@
     <Border Style="{StaticResource DialogCardStyle}" MaxWidth="560" VerticalAlignment="Center"
             HorizontalAlignment="Center">
         <StackPanel>
-            <TextBlock Text="{Binding DownloadStage}" Style="{StaticResource SectionTitleText}" />
+            <TextBlock Text="{Binding Updates.DownloadStage}" Style="{StaticResource SectionTitleText}" />
 
-            <ProgressBar Value="{Binding DownloadPercent}" Minimum="0" Maximum="100" Height="9"
+            <ProgressBar Value="{Binding Updates.DownloadPercent}" Minimum="0" Maximum="100" Height="9"
                          Margin="0,18,0,0" />
 
             <Grid Margin="0,10,0,0">
                 <TextBlock Style="{StaticResource CaptionText}">
                     <TextBlock.Text>
-                        <Binding Path="DownloadPercent" StringFormat="{}{0:0}%" />
+                        <Binding Path="Updates.DownloadPercent" StringFormat="{}{0:0}%" />
                     </TextBlock.Text>
                 </TextBlock>
-                <TextBlock Text="{Binding DownloadDetail}" Style="{StaticResource CaptionText}"
+                <TextBlock Text="{Binding Updates.DownloadDetail}" Style="{StaticResource CaptionText}"
                            HorizontalAlignment="Right" />
             </Grid>
 
@@ -27,12 +27,12 @@
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
                 <Button Style="{StaticResource SecondaryButton}" Content="CLOSE"
                         Command="{Binding CloseOverlayCommand}" Margin="0,0,10,0" MinWidth="110"
-                        Visibility="{Binding UpdateReadyToRestart,
+                        Visibility="{Binding Updates.UpdateReadyToRestart,
                                      Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
                 <Button Style="{StaticResource PrimaryButton}" Content="RESTART AND UPDATE"
-                        Command="{Binding RestartAndUpdateCommand}" MinHeight="44" MinWidth="200"
+                        Command="{Binding Updates.RestartAndUpdateCommand}" MinHeight="44" MinWidth="200"
                         Padding="18,10" FontSize="13"
-                        Visibility="{Binding UpdateReadyToRestart,
+                        Visibility="{Binding Updates.UpdateReadyToRestart,
                                      Converter={StaticResource BoolToVisibility}}" />
             </StackPanel>
         </StackPanel>
