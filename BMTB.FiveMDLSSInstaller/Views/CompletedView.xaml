@@ -1,0 +1,74 @@
+<UserControl x:Class="BMTB.FiveMDLSSInstaller.Views.CompletedView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Grid Margin="26,10,26,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="18" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="26">
+                <StackPanel VerticalAlignment="Center">
+                    <Border Width="52" Height="52" CornerRadius="26" Background="{StaticResource AccentSoftBrush}"
+                            HorizontalAlignment="Left">
+                        <Path Data="{StaticResource IconCheck}" Fill="{StaticResource AccentBrush}"
+                              Width="26" Height="26" Stretch="Uniform" />
+                    </Border>
+
+                    <TextBlock Text="{Binding ResultTitle}" Style="{StaticResource HeadingText}"
+                               Margin="0,18,0,0" />
+                    <TextBlock Text="{Binding ResultSubtitle}" Style="{StaticResource CaptionText}"
+                               FontSize="13.5" Margin="0,6,0,0" TextWrapping="Wrap" />
+
+                    <Border Style="{StaticResource SubCardStyle}" Margin="0,20,0,0">
+                        <StackPanel>
+                            <TextBlock Text="GPU" Style="{StaticResource CardLabelText}" />
+                            <TextBlock Text="{Binding GpuName}" Style="{StaticResource BodyText}"
+                                       Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+
+                            <TextBlock Text="PACKAGE" Style="{StaticResource CardLabelText}" Margin="0,12,0,0" />
+                            <TextBlock Text="{Binding SelectedPackage, Converter={StaticResource PackageName}}"
+                                       Style="{StaticResource BodyText}" Margin="0,3,0,0" />
+
+                            <TextBlock Text="INSTALLED TO" Style="{StaticResource CardLabelText}" Margin="0,12,0,0" />
+                            <TextBlock Style="{StaticResource MonoText}" Margin="0,3,0,0"
+                                       TextTrimming="CharacterEllipsis"
+                                       Text="{Binding Location.PluginsPath}"
+                                       ToolTip="{Binding Location.PluginsPath}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <StackPanel Grid.Column="2" VerticalAlignment="Center" MinWidth="264">
+                <Button Style="{StaticResource PrimaryButton}" Command="{Binding LaunchFiveMCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IconLaunch}" Width="15" Height="15" Stretch="Uniform"
+                              Fill="#0A1200" VerticalAlignment="Center" Margin="0,0,9,0" />
+                        <TextBlock Text="{Binding LaunchActionText}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource SecondaryButton}" Command="{Binding OpenInstallFolderCommand}"
+                        Margin="0,10,0,0">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IconFolder}" Width="14" Height="14" Stretch="Uniform"
+                              Fill="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"
+                              Margin="0,0,9,0" />
+                        <TextBlock Text="OPEN INSTALL FOLDER" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource SecondaryButton}" Content="DONE"
+                        Command="{Binding BackToDashboardCommand}" Margin="0,10,0,0" />
+
+                <Button Style="{StaticResource LinkButton}" Content="View installation log"
+                        Command="{Binding ShowAdvancedCommand}" Margin="0,12,0,0"
+                        HorizontalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

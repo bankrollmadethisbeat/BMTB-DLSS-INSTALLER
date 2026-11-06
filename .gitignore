@@ -1,0 +1,20 @@
+# Build output
+bin/
+obj/
+dist/
+.vs/
+*.user
+*.suo
+TestResults/
+
+# The DLSS payload is third-party redistributable binaries (~470 MB, files over
+# GitHub's 100 MB limit). It is rebuilt by tools/prepare-payload.ps1; hashes.json
+# stays tracked so the exact bytes every release embeds are pinned in history.
+BMTB.FiveMDLSSInstaller/Resources/Payload/**
+!BMTB.FiveMDLSSInstaller/Resources/Payload/hashes.json
+
+# Local conveniences and secrets
+Test Installer.lnk
+*.pfx
+*.p12
+*.log

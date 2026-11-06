@@ -1,0 +1,52 @@
+<UserControl x:Class="BMTB.FiveMDLSSInstaller.Views.PackagePickerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:BMTB.FiveMDLSSInstaller.ViewModels">
+
+    <Border Style="{StaticResource DialogCardStyle}" MaxWidth="620" VerticalAlignment="Center"
+            HorizontalAlignment="Center">
+        <StackPanel>
+            <TextBlock Text="CHOOSE DLSS PACKAGE" Style="{StaticResource CardLabelText}" />
+            <TextBlock Text="Pick the package that matches your graphics card."
+                       Style="{StaticResource CaptionText}" Margin="0,8,0,0" />
+
+            <ItemsControl ItemsSource="{Binding PackageOptions}" Margin="0,18,0,0">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:PackageOption}">
+                        <RadioButton Style="{StaticResource SelectableCardStyle}"
+                                     GroupName="DlssPackage"
+                                     Margin="0,0,0,10"
+                                     IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                     Command="{Binding DataContext.SelectPackageCommand,
+                                               RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                     CommandParameter="{Binding}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="{Binding Title}" Style="{StaticResource BodyStrongText}" />
+                                    <TextBlock Text="{Binding SupportedCards}" Style="{StaticResource CaptionText}"
+                                               Margin="0,5,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+
+                                <Border Grid.Column="1" Style="{StaticResource AccentBadgeBorder}"
+                                        VerticalAlignment="Top"
+                                        Visibility="{Binding IsRecommended,
+                                                     Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="RECOMMENDED" Style="{StaticResource BadgeText}"
+                                               Foreground="{StaticResource AccentBrush}" />
+                                </Border>
+                            </Grid>
+                        </RadioButton>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Button Style="{StaticResource SecondaryButton}" Content="CLOSE"
+                    Command="{Binding CloseOverlayCommand}" HorizontalAlignment="Right" Margin="0,6,0,0" />
+        </StackPanel>
+    </Border>
+</UserControl>

@@ -1,0 +1,235 @@
+<UserControl x:Class="BMTB.FiveMDLSSInstaller.Views.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="clr-namespace:BMTB.FiveMDLSSInstaller.Models">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                  Padding="0,0,4,0">
+        <Grid Margin="26,4,26,4">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Update banner: quiet, and only when something newer exists -->
+            <Border Grid.Row="0" Style="{StaticResource SubCardStyle}" Margin="0,0,0,10" Padding="12,8"
+                    Background="#101711" BorderBrush="#2F4A0B"
+                    Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Path Grid.Column="0" Data="{StaticResource IconUpdate}" Width="15" Height="15"
+                          Stretch="Uniform" Fill="{StaticResource AccentBrush}"
+                          VerticalAlignment="Center" Margin="2,0,10,0" />
+
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource CaptionText}"
+                               Foreground="{StaticResource TextPrimaryBrush}">
+                        <Run Text="BMTB" />
+                        <Run Text="{Binding UpdateVersionText, Mode=OneWay}" FontWeight="SemiBold" />
+                        <Run Text="is available" />
+                    </TextBlock>
+
+                    <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="VIEW UPDATE"
+                            Command="{Binding ViewUpdateCommand}" MinHeight="28" Padding="12,4" FontSize="11" />
+                </Grid>
+            </Border>
+
+            <!-- Heading -->
+            <StackPanel Grid.Row="1" Margin="0,0,0,10">
+                <TextBlock Text="{Binding DashboardHeadline}" Style="{StaticResource HeadingText}" FontSize="25" />
+                <TextBlock Text="{Binding DashboardSubtitle}"
+                           Style="{StaticResource CaptionText}" Margin="0,2,0,0" />
+            </StackPanel>
+
+            <!-- FiveM and GPU cards -->
+            <Grid Grid.Row="2" Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="14" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="16">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconFolder}" Width="13" Height="13" Stretch="Uniform"
+                                  Fill="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"
+                                  Margin="0,0,7,0" />
+                            <TextBlock Text="{Binding GameCardLabel}" Style="{StaticResource CardLabelText}" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Path Data="{Binding FiveMStatusLevel, Converter={StaticResource StatusIcon}}"
+                                  Fill="{Binding FiveMStatusLevel, Converter={StaticResource StatusBrush}}"
+                                  Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center"
+                                  Margin="0,0,8,0" />
+                            <TextBlock Text="{Binding FiveMStatusText}" Style="{StaticResource BodyStrongText}" />
+                            <TextBlock Text="{Binding GameFolderHint}" Style="{StaticResource CaptionText}"
+                                       VerticalAlignment="Center" Margin="10,1,0,0" />
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding FiveMPathDisplay}" Style="{StaticResource MonoText}"
+                                   Margin="0,8,0,0" TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding FiveMPathFull}" />
+
+                        <Button Style="{StaticResource SecondaryButton}" Content="{Binding BrowseButtonText}"
+                                Command="{Binding BrowseCommand}" HorizontalAlignment="Left"
+                                Margin="0,12,0,0" FontSize="12" MinHeight="32" Padding="13,6" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="16">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconGpu}" Width="13" Height="13" Stretch="Uniform"
+                                  Fill="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"
+                                  Margin="0,0,7,0" />
+                            <TextBlock Text="GRAPHICS CARD" Style="{StaticResource CardLabelText}" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Path Data="{Binding GpuStatusLevel, Converter={StaticResource StatusIcon}}"
+                                  Fill="{Binding GpuStatusLevel, Converter={StaticResource StatusBrush}}"
+                                  Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center"
+                                  Margin="0,0,8,0" />
+                            <TextBlock Text="{Binding GpuStatusText}" Style="{StaticResource BodyStrongText}" />
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding GpuName}" Style="{StaticResource CaptionText}"
+                                   Margin="0,8,0,0" TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding GpuName}" />
+
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0"
+                                    ToolTip="{Binding PackageNote}">
+                            <TextBlock Text="{Binding SelectedPackage, Converter={StaticResource PackageName}}"
+                                       Style="{StaticResource BodyText}" FontSize="14"
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <Border Style="{StaticResource AccentBadgeBorder}" Margin="8,0,0,0"
+                                    Visibility="{Binding PackageChosenManually,
+                                                 Converter={StaticResource BoolToVisibility},
+                                                 ConverterParameter=invert}">
+                                <TextBlock Text="AUTO" Style="{StaticResource BadgeText}"
+                                           Foreground="{StaticResource AccentBrush}" />
+                            </Border>
+                            <Border Style="{StaticResource BadgeBorder}" Margin="8,0,0,0"
+                                    Visibility="{Binding PackageChosenManually,
+                                                 Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="MANUAL" Style="{StaticResource BadgeText}" />
+                            </Border>
+                        </StackPanel>
+
+                        <Button Style="{StaticResource SecondaryButton}" Content="Change Package"
+                                Command="{Binding ShowPackagePickerCommand}" HorizontalAlignment="Left"
+                                Margin="0,12,0,0" FontSize="12" MinHeight="32" Padding="13,6" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Health check + single action -->
+            <Border Grid.Row="3" Style="{StaticResource CardStyle}" Padding="16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="18" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconShield}" Width="13" Height="13" Stretch="Uniform"
+                                  Fill="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"
+                                  Margin="0,0,7,0" />
+                            <TextBlock Text="SYSTEM CHECK" Style="{StaticResource CardLabelText}"
+                                       VerticalAlignment="Center" />
+                            <Button Style="{StaticResource LinkButton}" Content="Check again"
+                                    Command="{Binding RefreshCommand}" Margin="10,0,0,0" />
+                        </StackPanel>
+
+                        <ItemsControl ItemsSource="{Binding HealthItems}" Margin="0,8,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type models:HealthCheckItem}">
+                                    <StackPanel Orientation="Horizontal" Margin="0,3,18,3"
+                                                ToolTip="{Binding Detail}">
+                                        <Path Data="{Binding Level, Converter={StaticResource StatusIcon}}"
+                                              Fill="{Binding Level, Converter={StaticResource StatusBrush}}"
+                                              Width="12" Height="12" Stretch="Uniform"
+                                              VerticalAlignment="Center" Margin="0,0,6,0" />
+                                        <TextBlock Text="{Binding ChipText}" Style="{StaticResource CaptionText}"
+                                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                                   FontSize="12" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,10,0,9" />
+
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="INSTALLATION" Style="{StaticResource CardLabelText}"
+                                       VerticalAlignment="Center" />
+                            <Path Data="{Binding InstallStatusLevel, Converter={StaticResource StatusIcon}}"
+                                  Fill="{Binding InstallStatusLevel, Converter={StaticResource StatusBrush}}"
+                                  Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center"
+                                  Margin="9,0,6,0" />
+                            <TextBlock Text="{Binding InstallStatusHeadline}" Style="{StaticResource CaptionText}"
+                                       Foreground="{StaticResource TextPrimaryBrush}" FontSize="12.5"
+                                       VerticalAlignment="Center" />
+
+                            <TextBlock Text="BACKUP" Style="{StaticResource CardLabelText}"
+                                       VerticalAlignment="Center" Margin="22,0,0,0" />
+                            <Path Data="{Binding BackupStatusLevel, Converter={StaticResource StatusIcon}}"
+                                  Fill="{Binding BackupStatusLevel, Converter={StaticResource StatusBrush}}"
+                                  Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center"
+                                  Margin="9,0,6,0" />
+                            <TextBlock Style="{StaticResource CaptionText}" FontSize="12.5"
+                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       VerticalAlignment="Center">
+                                <TextBlock.Text>
+                                    <Binding Path="BackupAvailable" Converter="{StaticResource BackupText}" />
+                                </TextBlock.Text>
+                            </TextBlock>
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding ReadyMessage}" Style="{StaticResource CaptionText}"
+                                   TextWrapping="Wrap" Margin="0,9,0,0" FontSize="12" />
+
+                        <TextBlock Margin="0,8,0,0" Style="{StaticResource CaptionText}" FontSize="11.5"
+                                   TextWrapping="Wrap" Foreground="{StaticResource AccentBrush}"
+                                   Visibility="{Binding ShowGenericGameWarning,
+                                                Converter={StaticResource BoolToVisibility}}"
+                                   Text="Experimental: this is a ReShade + RenoDX inject. Anti-cheat, Vulkan, and some launchers will not work." />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center" MinWidth="252">
+                        <Button Style="{StaticResource PrimaryButton}"
+                                Content="{Binding PrimaryActionText}"
+                                Command="{Binding PrimaryActionCommand}"
+                                IsEnabled="{Binding PrimaryActionEnabled}"
+                                MinHeight="48" IsDefault="True" />
+
+                        <Button Style="{StaticResource SecondaryButton}" Content="REPAIR INSTALLATION"
+                                Command="{Binding RepairCommand}" Margin="0,8,0,0" MinHeight="34"
+                                FontSize="12"
+                                Visibility="{Binding CanRepair, Converter={StaticResource BoolToVisibility}}" />
+
+                        <Button Style="{StaticResource GhostButton}" Content="{Binding RestoreActionText}"
+                                Command="{Binding ShowRestoreConfirmCommand}" Margin="0,4,0,0"
+                                HorizontalAlignment="Center" FontSize="12"
+                                Visibility="{Binding CanRestore, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

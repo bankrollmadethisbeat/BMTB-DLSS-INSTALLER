@@ -1,0 +1,97 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>BMTB_FiveM_DLSS5_Installer</AssemblyName>
+    <RootNamespace>BMTB.FiveMDLSSInstaller</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <!-- Single authoritative application version. Bump only here. -->
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <InformationalVersion>1.0.0</InformationalVersion>
+    <Product>BMTB FiveM DLSS 5 Installer</Product>
+    <Company>BMTB</Company>
+    <Authors>BMTB</Authors>
+    <Copyright>© 2026 BMTB</Copyright>
+    <AssemblyTitle>FiveM DLSS Installation Utility</AssemblyTitle>
+    <Description>FiveM DLSS Installation Utility</Description>
+  </PropertyGroup>
+
+  <!-- Publish settings: self-contained single file, no trimming (WPF). -->
+  <PropertyGroup>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishTrimmed>false</PublishTrimmed>
+    <PublishReadyToRun>false</PublishReadyToRun>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- Payload is embedded uncompressed so it streams straight out of the bundle. -->
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="Exists('Assets\BMTB.ico')">
+    <ApplicationIcon>Assets\BMTB.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <!--
+    The WPF SDK leaves System.IO out of the implicit usings because
+    System.Windows.Shapes.Path would clash with System.IO.Path in XAML-facing code.
+    No C# file here uses Shapes.Path, so the namespace is safe to add back.
+  -->
+  <ItemGroup>
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.3.2" />
+    <PackageReference Include="System.Management" Version="8.0.0" />
+  </ItemGroup>
+
+  <!--
+    DLSS payload. Files are embedded with stable logical names such as
+    "payload/Common/dxgi.dll" so PayloadService can stream them without
+    extracting anything to disk first.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\Payload\**\*.*">
+      <LogicalName>payload/$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('Assets\BMTB.png')">
+    <Resource Include="Assets\BMTB.png" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('Assets\MissingGameIcon.png')">
+    <Resource Include="Assets\MissingGameIcon.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Assets\BMTB.ico" Condition="Exists('Assets\BMTB.ico')" />
+  </ItemGroup>
+
+  <!-- Drop a double-click shortcut in the repo root after Debug builds. -->
+  <Target Name="CreateRootTestShortcut" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
+    <PropertyGroup>
+      <_RepoRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..'))</_RepoRoot>
+      <_ShortcutScript>$(_RepoRoot)\tools\create-test-shortcut.ps1</_ShortcutScript>
+      <_ShortcutPath>$(_RepoRoot)\Test Installer.lnk</_ShortcutPath>
+      <_ShortcutIcon>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)Assets\BMTB.ico'))</_ShortcutIcon>
+      <_InstallerExe>$(TargetDir)$(AssemblyName).exe</_InstallerExe>
+    </PropertyGroup>
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(_ShortcutScript)&quot; -ExePath &quot;$(_InstallerExe)&quot; -ShortcutPath &quot;$(_ShortcutPath)&quot; -IconPath &quot;$(_ShortcutIcon)&quot;" />
+  </Target>
+
+</Project>

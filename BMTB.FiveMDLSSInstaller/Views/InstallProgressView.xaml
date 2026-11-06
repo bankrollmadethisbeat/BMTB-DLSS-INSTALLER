@@ -1,0 +1,59 @@
+<UserControl x:Class="BMTB.FiveMDLSSInstaller.Views.InstallProgressView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:BMTB.FiveMDLSSInstaller.ViewModels">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Border Style="{StaticResource CardStyle}" Margin="26,10,26,10" Padding="26">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="28" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding ProgressTitle}" Style="{StaticResource SectionTitleText}" />
+                    <TextBlock Text="Please keep this window open while your FiveM files are updated."
+                               Style="{StaticResource CaptionText}" Margin="0,6,0,0" TextWrapping="Wrap" />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,22,0,0">
+                        <TextBlock Style="{StaticResource HeadingText}" FontSize="42"
+                                   Foreground="{StaticResource AccentBrush}">
+                            <TextBlock.Text>
+                                <Binding Path="ProgressPercent" StringFormat="{}{0:0}%" />
+                            </TextBlock.Text>
+                        </TextBlock>
+                    </StackPanel>
+
+                    <ProgressBar Value="{Binding ProgressPercent}" Minimum="0" Maximum="100"
+                                 Height="9" Margin="0,10,0,0" />
+
+                    <TextBlock Text="{Binding ProgressMessage}" Style="{StaticResource BodyText}"
+                               Margin="0,14,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <Border Grid.Column="2" Style="{StaticResource SubCardStyle}" MinWidth="270" Padding="18">
+                    <StackPanel>
+                        <TextBlock Text="PROGRESS" Style="{StaticResource CardLabelText}" Margin="0,0,0,10" />
+
+                        <ItemsControl ItemsSource="{Binding StageRows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:StageRow}">
+                                    <StackPanel Orientation="Horizontal" Margin="0,5">
+                                        <Path Data="{Binding Level, Converter={StaticResource StatusIcon}}"
+                                              Fill="{Binding Level, Converter={StaticResource StatusBrush}}"
+                                              Width="13" Height="13" Stretch="Uniform"
+                                              VerticalAlignment="Center" Margin="0,0,9,0" />
+                                        <TextBlock Text="{Binding Label}" Style="{StaticResource CaptionText}"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+    </ScrollViewer>
+</UserControl>

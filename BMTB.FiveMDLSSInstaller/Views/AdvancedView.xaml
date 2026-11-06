@@ -1,0 +1,179 @@
+<UserControl x:Class="BMTB.FiveMDLSSInstaller.Views.AdvancedView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Border Style="{StaticResource DialogCardStyle}" MaxWidth="760" MaxHeight="580"
+            VerticalAlignment="Center" HorizontalAlignment="Center">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0">
+                <TextBlock Text="ADVANCED" Style="{StaticResource CardLabelText}" />
+                <TextBlock Text="Diagnostics, installation log and recovery tools."
+                           Style="{StaticResource CaptionText}" Margin="0,6,0,0" />
+            </StackPanel>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,16,0,0">
+                <StackPanel>
+                    <Border Style="{StaticResource SubCardStyle}">
+                        <StackPanel>
+                            <Grid>
+                                <TextBlock Text="DIAGNOSTICS" Style="{StaticResource CardLabelText}"
+                                           VerticalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button Style="{StaticResource SecondaryButton}" Content="RUN DIAGNOSTICS"
+                                            Command="{Binding RunDiagnosticsCommand}" MinHeight="32"
+                                            Padding="12,6" FontSize="11.5" />
+                                    <Button Style="{StaticResource SecondaryButton}" Content="COPY REPORT"
+                                            Command="{Binding CopyDiagnosticsCommand}" MinHeight="32"
+                                            Padding="12,6" FontSize="11.5" Margin="8,0,0,0"
+                                            Visibility="{Binding DiagnosticsReport,
+                                                         Converter={StaticResource StringToVisibility}}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBox Text="{Binding DiagnosticsReport, Mode=OneWay}" IsReadOnly="True"
+                                     Margin="0,10,0,0" MinHeight="120" MaxHeight="200"
+                                     VerticalScrollBarVisibility="Auto" TextWrapping="NoWrap"
+                                     HorizontalScrollBarVisibility="Auto"
+                                     FontFamily="Cascadia Mono, Consolas" FontSize="11.5"
+                                     Visibility="{Binding DiagnosticsReport,
+                                                  Converter={StaticResource StringToVisibility}}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource SubCardStyle}" Margin="0,12,0,0">
+                        <StackPanel>
+                            <Grid>
+                                <TextBlock Text="INSTALLATION LOG" Style="{StaticResource CardLabelText}"
+                                           VerticalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button Style="{StaticResource SecondaryButton}" Content="COPY LOG"
+                                            Command="{Binding CopyLogCommand}" MinHeight="32"
+                                            Padding="12,6" FontSize="11.5" />
+                                    <Button Style="{StaticResource SecondaryButton}" Content="OPEN LOG FILE"
+                                            Command="{Binding OpenLogFileCommand}" MinHeight="32"
+                                            Padding="12,6" FontSize="11.5" Margin="8,0,0,0" />
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBox Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True"
+                                     Margin="0,10,0,0" MinHeight="110" MaxHeight="180"
+                                     VerticalScrollBarVisibility="Auto" TextWrapping="NoWrap"
+                                     HorizontalScrollBarVisibility="Auto"
+                                     FontFamily="Cascadia Mono, Consolas" FontSize="11.5" />
+
+                            <TextBlock Text="{Binding LogFilePath}" Style="{StaticResource MonoText}"
+                                       Margin="0,8,0,0" TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding LogFilePath}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource SubCardStyle}" Margin="0,12,0,0">
+                        <StackPanel>
+                            <TextBlock Text="RECOVERY" Style="{StaticResource CardLabelText}" />
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button Style="{StaticResource SecondaryButton}" Content="OPEN INSTALL FOLDER"
+                                        Command="{Binding OpenInstallFolderCommand}" MinHeight="34"
+                                        Padding="12,6" FontSize="11.5" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="REPAIR INSTALLATION"
+                                        Command="{Binding RepairCommand}" MinHeight="34" Padding="12,6"
+                                        FontSize="11.5" Margin="8,0,0,0"
+                                        Visibility="{Binding CanRepair,
+                                                     Converter={StaticResource BoolToVisibility}}" />
+                                <Button Style="{StaticResource DangerButton}"
+                                        Content="RESTORE ORIGINAL FILES"
+                                        Command="{Binding ShowRestoreConfirmCommand}" MinHeight="34"
+                                        Padding="12,6" FontSize="11.5" Margin="8,0,0,0"
+                                        Visibility="{Binding CanRestore,
+                                                     Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+
+                            <Button Style="{StaticResource LinkButton}" Content="Skip this version of BMTB"
+                                    Command="{Binding SkipUpdateVersionCommand}" Margin="0,12,0,0"
+                                    HorizontalAlignment="Left"
+                                    Visibility="{Binding UpdateAvailable,
+                                                 Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Development tools. Hidden in Release builds. -->
+                    <Border Style="{StaticResource SubCardStyle}" Margin="0,12,0,0"
+                            BorderBrush="{StaticResource WarningBrush}"
+                            Visibility="{Binding IsDebugBuild, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel>
+                            <TextBlock Text="DEBUG TEST PANEL" Style="{StaticResource CardLabelText}"
+                                       Foreground="{StaticResource WarningBrush}" />
+
+                            <WrapPanel Margin="0,10,0,0">
+                                <Button Style="{StaticResource SecondaryButton}" Content="Use fake FiveM"
+                                        Command="{Binding UseFakeFiveMCommand}" Margin="0,0,8,8"
+                                        MinHeight="30" Padding="10,5" FontSize="11" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Open fake FiveM"
+                                        Command="{Binding OpenFakeFiveMCommand}" Margin="0,0,8,8"
+                                        MinHeight="30" Padding="10,5" FontSize="11" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Reset fake FiveM"
+                                        Command="{Binding ResetFakeFiveMCommand}" Margin="0,0,8,8"
+                                        MinHeight="30" Padding="10,5" FontSize="11" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Simulate RTX 4070"
+                                        Command="{Binding SimulateGpuCommand}"
+                                        CommandParameter="NVIDIA GeForce RTX 4070"
+                                        Margin="0,0,8,8" MinHeight="30" Padding="10,5" FontSize="11" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Simulate RTX 5070 Ti"
+                                        Command="{Binding SimulateGpuCommand}"
+                                        CommandParameter="NVIDIA GeForce RTX 5070 Ti"
+                                        Margin="0,0,8,8" MinHeight="30" Padding="10,5" FontSize="11" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Simulate unknown GPU"
+                                        Command="{Binding SimulateGpuCommand}"
+                                        CommandParameter="Intel UHD Graphics 770"
+                                        Margin="0,0,8,8" MinHeight="30" Padding="10,5" FontSize="11" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Real GPU"
+                                        Command="{Binding SimulateGpuCommand}" CommandParameter=""
+                                        Margin="0,0,8,8" MinHeight="30" Padding="10,5" FontSize="11" />
+                                <Button Style="{StaticResource SecondaryButton}"
+                                        Content="Toggle install failure"
+                                        Command="{Binding SimulateInstallFailureCommand}"
+                                        Margin="0,0,8,8" MinHeight="30" Padding="10,5" FontSize="11" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Update available"
+                                        Command="{Binding SimulateUpdateStateCommand}"
+                                        CommandParameter="UpdateAvailable"
+                                        Margin="0,0,8,8" MinHeight="30" Padding="10,5" FontSize="11" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Update up to date"
+                                        Command="{Binding SimulateUpdateStateCommand}"
+                                        CommandParameter="UpToDate"
+                                        Margin="0,0,8,8" MinHeight="30" Padding="10,5" FontSize="11" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Update offline"
+                                        Command="{Binding SimulateUpdateStateCommand}"
+                                        CommandParameter="Offline"
+                                        Margin="0,0,8,8" MinHeight="30" Padding="10,5" FontSize="11" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Update hash fail"
+                                        Command="{Binding SimulateUpdateStateCommand}"
+                                        CommandParameter="HashFailure"
+                                        Margin="0,0,8,8" MinHeight="30" Padding="10,5" FontSize="11" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Update missing asset"
+                                        Command="{Binding SimulateUpdateStateCommand}"
+                                        CommandParameter="MissingAsset"
+                                        Margin="0,0,8,8" MinHeight="30" Padding="10,5" FontSize="11" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Update rate limited"
+                                        Command="{Binding SimulateUpdateStateCommand}"
+                                        CommandParameter="RateLimited"
+                                        Margin="0,0,8,8" MinHeight="30" Padding="10,5" FontSize="11" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Updates off"
+                                        Command="{Binding SimulateUpdateStateCommand}" CommandParameter="Off"
+                                        Margin="0,0,8,8" MinHeight="30" Padding="10,5" FontSize="11" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <Button Grid.Row="2" Style="{StaticResource SecondaryButton}" Content="CLOSE"
+                    Command="{Binding CloseOverlayCommand}" HorizontalAlignment="Right"
+                    Margin="0,18,0,0" MinWidth="120" />
+        </Grid>
+    </Border>
+</UserControl>

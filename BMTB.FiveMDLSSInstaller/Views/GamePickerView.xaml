@@ -1,0 +1,95 @@
+<UserControl x:Class="BMTB.FiveMDLSSInstaller.Views.GamePickerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:BMTB.FiveMDLSSInstaller.ViewModels">
+
+    <Border Style="{StaticResource DialogCardStyle}" MaxWidth="680" MaxHeight="560"
+            VerticalAlignment="Center" HorizontalAlignment="Center">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0">
+                <TextBlock Style="{StaticResource CardLabelText}" Text="{Binding GamePickerTitle}" />
+                <TextBlock Style="{StaticResource CaptionText}" Margin="0,8,0,0" TextWrapping="Wrap"
+                           Text="{Binding GameScanStatus}" />
+                <TextBlock Style="{StaticResource CaptionText}" Margin="0,4,0,0" FontSize="11.5"
+                           Text="{Binding LauncherSummary}" />
+                <TextBox Margin="0,14,0,0" MinHeight="34" FontSize="13"
+                         ToolTip="Filter by game, launcher, or executable name"
+                         Text="{Binding GameSearchText, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,14,0,0" MaxHeight="300">
+                <ItemsControl ItemsSource="{Binding VisibleGameOptions}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:GameOption}">
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <RadioButton Grid.Column="0" Style="{StaticResource SelectableCardStyle}"
+                                             GroupName="DiscoveredGame"
+                                             IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                             Command="{Binding DataContext.SelectGameCommand,
+                                                       RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                             CommandParameter="{Binding}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Style="{StaticResource BodyStrongText}"
+                                                       TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                                            <TextBlock Style="{StaticResource CaptionText}" Margin="0,4,0,0"
+                                                       FontSize="11.5" Text="{Binding ExeDisplay}"
+                                                       Visibility="{Binding ExeDisplay,
+                                                                    Converter={StaticResource StringToVisibility}}" />
+                                            <TextBlock Style="{StaticResource MonoText}" Margin="0,5,0,0"
+                                                       FontSize="11" TextTrimming="CharacterEllipsis"
+                                                       Text="{Binding PathDisplay}" />
+                                        </StackPanel>
+
+                                        <Border Grid.Column="1" Style="{StaticResource BadgeBorder}"
+                                                VerticalAlignment="Top" Margin="10,0,0,0">
+                                            <TextBlock Style="{StaticResource BadgeText}" Text="{Binding LauncherName}" />
+                                        </Border>
+                                    </Grid>
+                                </RadioButton>
+
+                                <Button Grid.Column="1" Style="{StaticResource LinkButton}" Content="REMOVE"
+                                        VerticalAlignment="Center" Margin="10,0,0,0"
+                                        Visibility="{Binding IsManual, Converter={StaticResource BoolToVisibility}}"
+                                        Command="{Binding DataContext.RemoveManualGameCommand,
+                                                  RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CommandParameter="{Binding}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <TextBlock Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center"
+                       Style="{StaticResource CaptionText}" TextWrapping="Wrap" TextAlignment="Center" Margin="20"
+                       Visibility="{Binding HasVisibleGames, Converter={StaticResource BoolToVisibility},
+                                    ConverterParameter=invert}"
+                       Text="{Binding EmptyGamesMessage}" />
+
+            <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                <Button Style="{StaticResource SecondaryButton}" Content="ADD GAME" Margin="0,0,10,0" MinWidth="140"
+                        Command="{Binding AddGameCommand}"
+                        IsEnabled="{Binding IsScanningGames, Converter={StaticResource InverseBool}}"
+                        ToolTip="{Binding AddGameToolTip}" />
+                <Button Style="{StaticResource SecondaryButton}" Content="CLOSE" MinWidth="120"
+                        Command="{Binding CloseOverlayCommand}" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

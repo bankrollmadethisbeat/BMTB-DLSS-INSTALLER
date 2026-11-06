@@ -1,0 +1,79 @@
+<UserControl x:Class="BMTB.FiveMDLSSInstaller.Views.AboutView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Border Style="{StaticResource DialogCardStyle}" MaxWidth="700" MaxHeight="586"
+            VerticalAlignment="Center" HorizontalAlignment="Center">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0">
+                <TextBlock Text="{Binding AppTitle}" Style="{StaticResource SectionTitleText}" />
+                <TextBlock Text="{Binding VersionWithBuild}" Style="{StaticResource CaptionText}"
+                           Margin="0,5,0,0" />
+            </StackPanel>
+
+            <ScrollViewer x:Name="Scroller" Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                          Margin="0,14,0,0">
+                <StackPanel>
+                    <!-- Update status: stable channel only, never forced -->
+                    <Border Style="{StaticResource SubCardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="UPDATES" Style="{StaticResource CardLabelText}" />
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Style="{StaticResource CaptionText}">
+                                        <Run Text="Installed version" />
+                                        <Run Text="{Binding VersionLabel, Mode=OneWay}"
+                                             Foreground="{StaticResource TextPrimaryBrush}" />
+                                        <Run Text="·" />
+                                        <Run Text="{Binding UpdateChannel, Mode=OneWay}" />
+                                        <Run Text="channel" />
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding UpdateCheckStatus}"
+                                               Style="{StaticResource CaptionText}" Margin="0,4,0,0"
+                                               FontSize="11.5" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <Button Style="{StaticResource SecondaryButton}" Content="CHECK NOW"
+                                            Command="{Binding CheckForUpdatesManuallyCommand}"
+                                            MinHeight="32" Padding="12,6" FontSize="11.5" />
+                                    <Button Style="{StaticResource PrimaryButton}" Content="UPDATE NOW"
+                                            Command="{Binding ViewUpdateCommand}" MinHeight="32"
+                                            Padding="12,6" FontSize="11.5" Margin="8,0,0,0"
+                                            Visibility="{Binding UpdateAvailable,
+                                                         Converter={StaticResource BoolToVisibility}}" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource SubCardStyle}" Margin="0,12,0,0">
+                        <StackPanel>
+                            <TextBlock Text="DISCLAIMER" Style="{StaticResource CardLabelText}" />
+                            <TextBlock Text="{Binding Disclaimer}" Style="{StaticResource CaptionText}"
+                                       Margin="0,8,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                </StackPanel>
+            </ScrollViewer>
+
+            <Grid Grid.Row="2" Margin="0,14,0,0">
+                <TextBlock Style="{StaticResource CaptionText}" FontSize="11" VerticalAlignment="Center"
+                           Text="No telemetry · No analytics · No account · Works offline" />
+                <Button Style="{StaticResource SecondaryButton}" Content="CLOSE"
+                        Command="{Binding CloseOverlayCommand}" HorizontalAlignment="Right"
+                        MinWidth="120" />
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

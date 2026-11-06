@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build
+        run: dotnet build BMTB.FiveMDLSSInstaller.sln -c Release --nologo
+
+      # The NVIDIA payload is not stored in git, so tests that read the real
+      # embedded files run in build-release.ps1 instead. Everything else runs here.
+      - name: Test
+        run: dotnet test BMTB.FiveMDLSSInstaller.sln -c Release --no-build --nologo --filter "Category!=Payload"
