@@ -290,6 +290,83 @@ public class UpdaterTests : IDisposable
         Assert.NotNull(UpdaterMode.Validate(new UpdaterMode.Request(4242, source), source, updatesRoot));
     }
 
+    /// A staged "new" build and an installed "old" build. Both are the real installer
+    /// binary, so the identity check passes; bytes appended after the PE image make
+    /// them distinguishable without touching the version resource.
+    private (string UpdatesRoot, string Source, string Target) StageSwap()
+    {
+        var binary = File.ReadAllBytes(typeof(UpdaterMode).Assembly.Location);
+        var updatesRoot = Path.Combine(_root, "Updates");
+        var source = Path.Combine(updatesRoot, "v9.9.9", UpdateConfig.ReleaseAssetName);
+        var target = Path.Combine(_root, "App", UpdateConfig.ReleaseAssetName);
+
+        Directory.CreateDirectory(Path.GetDirectoryName(source)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        File.WriteAllBytes(source, binary.Concat("NEW BUILD"u8.ToArray()).ToArray());
+        File.WriteAllBytes(target, binary.Concat("OLD BUILD"u8.ToArray()).ToArray());
+
+        return (updatesRoot, source, target);
+    }
+
+    private static bool EndsWith(string path, string marker) =>
+        File.ReadAllBytes(path).AsSpan().EndsWith(System.Text.Encoding.ASCII.GetBytes(marker));
+
+    // A PID that is not running: the previous version has already exited.
+    private const int ExitedProcessId = 0x7FFFFFF0;
+
+    [Fact]
+    public void TheUpdaterSwapsTheExeAndRelaunchesIt()
+    {
+        var (updatesRoot, source, target) = StageSwap();
+        var started = new List<string>();
+
+        var outcome = UpdaterMode.Apply(
+            new UpdaterMode.Request(ExitedProcessId, target), source, updatesRoot, new LoggingService(),
+            (from, to) => File.Copy(from, to, overwrite: true), started.Add);
+
+        Assert.Equal(UpdaterMode.Outcome.Replaced, outcome);
+        Assert.True(EndsWith(target, "NEW BUILD"));
+        Assert.False(File.Exists(target + ".old"));
+        Assert.Equal(new[] { target }, started);
+    }
+
+    [Fact]
+    public void AFailedSwapPutsThePreviousExeBackAndRelaunchesIt()
+    {
+        var (updatesRoot, source, target) = StageSwap();
+        var started = new List<string>();
+
+        var outcome = UpdaterMode.Apply(
+            new UpdaterMode.Request(ExitedProcessId, target), source, updatesRoot, new LoggingService(),
+            (_, to) =>
+            {
+                File.WriteAllText(to, "half written");
+                throw new IOException("Simulated lock on the target.");
+            },
+            started.Add);
+
+        Assert.Equal(UpdaterMode.Outcome.RolledBack, outcome);
+        Assert.True(EndsWith(target, "OLD BUILD"));
+        Assert.False(File.Exists(target + ".old"));
+        Assert.Equal(new[] { target }, started);
+    }
+
+    [Fact]
+    public void TheUpdaterRefusesWhenThePidBelongsToAnotherProgram()
+    {
+        var (updatesRoot, source, target) = StageSwap();
+        var started = new List<string>();
+
+        // The test host is alive and is not the installer being replaced.
+        var outcome = UpdaterMode.Apply(
+            new UpdaterMode.Request(Environment.ProcessId, target), source, updatesRoot, new LoggingService(),
+            (from, to) => File.Copy(from, to, overwrite: true), started.Add);
+
+        Assert.Equal(UpdaterMode.Outcome.Refused, outcome);
+        Assert.True(EndsWith(target, "OLD BUILD"));
+        Assert.Empty(started);
+    }
+
     [Fact]
     public void SkippingAVersionIsRememberedAndClearable()
     {

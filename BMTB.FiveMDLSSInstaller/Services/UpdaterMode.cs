@@ -107,77 +107,96 @@ public static class UpdaterMode
         }
     }
 
+    internal enum Outcome
+    {
+        Refused,
+        Replaced,
+        RolledBack,
+        Failed
+    }
+
     /// Waits for the old process, swaps the EXE, restarts it, and restores the
     /// previous EXE if anything goes wrong. Never leaves the user without a working app.
-    public static void Run(Request request, LoggingService log)
+    public static void Run(Request request, LoggingService log) =>
+        Apply(
+            request,
+            AppPaths.CurrentExecutablePath,
+            AppPaths.UpdatesRoot,
+            log,
+            (source, target) => CopyWithRetry(source, target, log),
+            path => StartApplication(path, log));
+
+    /// The swap itself, with the copy and relaunch steps passed in so the whole
+    /// sequence can be exercised against temporary files.
+    internal static Outcome Apply(
+        Request request,
+        string source,
+        string updatesRoot,
+        LoggingService log,
+        Action<string, string> copy,
+        Action<string> start)
     {
-        var source = AppPaths.CurrentExecutablePath;
         var target = request.TargetPath;
         var backup = target + ".old";
 
-        var rejection = Validate(request, source, AppPaths.UpdatesRoot);
+        var rejection = Validate(request, source, updatesRoot);
         if (rejection is not null)
         {
             log.Error($"Updater mode refused to replace '{target}': {rejection}.");
-            return;
+            return Outcome.Refused;
         }
 
         if (!ProcessIsTargetOrGone(request.ProcessId, target, log))
         {
             log.Error($"Updater mode refused to replace '{target}': process {request.ProcessId} is a different program.");
-            return;
+            return Outcome.Refused;
         }
 
         log.Info($"Updater mode: replacing '{target}' with the downloaded {AppConstants.DisplayVersion}.");
 
         WaitForProcessExit(request.ProcessId, log);
 
-        if (!File.Exists(source))
-        {
-            log.Error("Updater mode aborted: the downloaded executable is missing.");
-            return;
-        }
-
-        var restored = false;
+        var movedAside = false;
 
         try
         {
-            if (File.Exists(target))
-            {
-                TryDelete(backup, log);
-                File.Move(target, backup);
-                restored = true;
-            }
+            TryDelete(backup, log);
+            File.Move(target, backup);
+            movedAside = true;
 
-            CopyWithRetry(source, target, log);
+            copy(source, target);
 
             log.Info("Application executable replaced successfully.");
-            restored = false;
             TryDelete(backup, log);
 
-            StartApplication(target, log);
+            start(target);
+            return Outcome.Replaced;
         }
         catch (Exception ex)
         {
             log.Error("Update replacement failed.", ex);
 
-            if (restored && File.Exists(backup))
+            if (!movedAside || !File.Exists(backup))
             {
-                try
-                {
-                    if (File.Exists(target))
-                    {
-                        File.Delete(target);
-                    }
+                return Outcome.Failed;
+            }
 
-                    File.Move(backup, target);
-                    log.Info("Previous application executable was restored.");
-                    StartApplication(target, log);
-                }
-                catch (Exception restoreEx)
+            try
+            {
+                if (File.Exists(target))
                 {
-                    log.Error("The previous executable could not be restored.", restoreEx);
+                    File.Delete(target);
                 }
+
+                File.Move(backup, target);
+                log.Info("Previous application executable was restored.");
+                start(target);
+                return Outcome.RolledBack;
+            }
+            catch (Exception restoreEx)
+            {
+                log.Error("The previous executable could not be restored.", restoreEx);
+                return Outcome.Failed;
             }
         }
     }
