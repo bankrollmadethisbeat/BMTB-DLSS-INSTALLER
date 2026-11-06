@@ -393,6 +393,14 @@ nvngx_dlss.dll
 
 and other installer-managed files that already existed.
 
+Backups are kept outside the game folder, in:
+
+```text
+%LOCALAPPDATA%\BMTB\FiveMDLSS5\Backups
+```
+
+so FiveM updates, cache cleaners, and game-folder cleanups cannot remove them. A backup left inside `FiveM.app\BMTB_DLSS5_Backup` by an older version is checked file by file and moved there automatically; if the move cannot be completed, the old backup is left untouched and nothing is changed.
+
 > [!IMPORTANT]
 > BMTB does **not** intentionally delete your entire `plugins` folder.
 

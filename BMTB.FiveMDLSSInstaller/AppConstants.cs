@@ -14,7 +14,8 @@ public static class AppConstants
     public const int BuildNumber = 103;
 
     public const string InstallManifestFileName = "BMTB_DLSS5.install.json";
-    public const string BackupFolderName = "BMTB_DLSS5_Backup";
+    /// Where builds before 1.1 kept backups, inside the game folder. Migrated on first use.
+    public const string LegacyBackupFolderName = "BMTB_DLSS5_Backup";
 
     public static string Version { get; } = ResolveVersion();
 

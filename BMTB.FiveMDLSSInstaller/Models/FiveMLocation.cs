@@ -38,8 +38,6 @@ public sealed record FiveMLocation
         ? Path.Combine(AppPath, "plugins")
         : AppPath;
 
-    public string BackupRootPath => Path.Combine(AppPath, AppConstants.BackupFolderName);
-
     public string ProductLabel => Kind == GameKind.Generic
         ? (string.IsNullOrWhiteSpace(DisplayName) ? "this game" : DisplayName)
         : "FiveM";

@@ -4,7 +4,9 @@ using BMTB.FiveMDLSSInstaller.Models;
 
 namespace BMTB.FiveMDLSSInstaller.Services;
 
-/// Two independent backups:
+public sealed class BackupMigrationException(string message, Exception inner) : IOException(message, inner);
+
+/// Two independent backups, kept per game install under %LOCALAPPDATA%:
 ///   original - the one pre-BMTB restore point, written once and never overwritten
 ///   session  - a throwaway snapshot used to roll back the operation in progress
 public sealed class BackupService
@@ -20,25 +22,154 @@ public sealed class BackupService
         WriteIndented = true
     };
 
+    private const string LocationFileName = "location.txt";
+    private const string MigratingSuffix = ".migrating";
+
     private readonly LoggingService _log;
     private readonly HashService _hash;
+    private readonly string _backupsRoot;
 
-    public BackupService(LoggingService log, HashService hash)
+    public BackupService(LoggingService log, HashService hash, string? backupsRoot = null)
     {
         _log = log;
         _hash = hash;
+        _backupsRoot = PathSafety.Normalize(backupsRoot ?? AppPaths.BackupsRoot);
+    }
+
+    /// One folder per game install, named so it is recognisable in Explorer and
+    /// unique even when two installs share a folder name.
+    public string BackupRoot(FiveMLocation location)
+    {
+        var normalized = PathSafety.Normalize(location.AppPath).ToUpperInvariant();
+        var hash = Convert.ToHexString(
+            System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(normalized)))[..16];
+
+        var name = new string(Path.GetFileName(normalized.TrimEnd('\\'))
+            .Select(c => char.IsLetterOrDigit(c) || c is '.' or '-' or '_' ? c : '_')
+            .ToArray());
+
+        return Path.Combine(_backupsRoot, $"{(name.Length == 0 ? "game" : name)}-{hash}");
     }
 
     public string OriginalBackupDirectory(FiveMLocation location) =>
-        Path.Combine(location.BackupRootPath, "original");
+        Path.Combine(BackupRoot(location), "original");
 
     public string SessionBackupDirectory(FiveMLocation location) =>
-        Path.Combine(location.BackupRootPath, "session");
+        Path.Combine(BackupRoot(location), "session");
+
+    public static string LegacyBackupRoot(FiveMLocation location) =>
+        Path.Combine(location.AppPath, AppConstants.LegacyBackupFolderName);
 
     /// True when there is a restore point. A damaged manifest still counts, because
-    /// LoadOriginalBackupAsync rebuilds it, so install and restore always agree.
+    /// LoadOriginalBackupAsync rebuilds it, so install and restore always agree. A
+    /// not-yet-migrated backup in the game folder counts too.
     public bool HasOriginalBackup(FiveMLocation location) =>
-        IsRecoverable(OriginalBackupDirectory(location));
+        IsRecoverable(OriginalBackupDirectory(location))
+        || IsRecoverable(Path.Combine(LegacyBackupRoot(location), "original"));
+
+    /// Moves a backup written by an older build from inside the game folder to the
+    /// app data folder. The copy is verified file by file and only appears under its
+    /// final name once complete; the old folder is deleted last. Any failure leaves
+    /// the old backup untouched and throws, so nothing goes on to create a fresh
+    /// "original" backup from files BMTB itself installed.
+    public async Task MigrateLegacyBackupAsync(FiveMLocation location, CancellationToken cancellationToken = default)
+    {
+        var legacy = LegacyBackupRoot(location);
+        if (!location.IsValid || !Directory.Exists(legacy))
+        {
+            return;
+        }
+
+        var target = BackupRoot(location);
+        if (Directory.Exists(target) && Directory.EnumerateFileSystemEntries(target).Any())
+        {
+            _log.Warn($"An old backup folder is still inside the game folder ({legacy}); the newer one in app data is used.");
+            return;
+        }
+
+        var staging = target + MigratingSuffix;
+
+        try
+        {
+            if (PathSafety.HasReparsePointBelow(location.AppPath, legacy))
+            {
+                throw new IOException($"'{legacy}' is a link to another location.");
+            }
+
+            if (Directory.Exists(staging))
+            {
+                Directory.Delete(staging, recursive: true);
+            }
+
+            var files = Directory.GetFiles(legacy, "*", SearchOption.AllDirectories);
+            foreach (var file in files)
+            {
+                if (File.GetAttributes(file).HasFlag(FileAttributes.ReparsePoint))
+                {
+                    throw new IOException($"'{file}' is a link and will not be copied.");
+                }
+
+                var copy = Path.Combine(staging, Path.GetRelativePath(legacy, file));
+                Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+                File.Copy(file, copy);
+
+                var original = await _hash.ComputeFileHashAsync(file, null, cancellationToken).ConfigureAwait(false);
+                var copied = await _hash.ComputeFileHashAsync(copy, null, cancellationToken).ConfigureAwait(false);
+                if (!HashService.HashesMatch(original, copied))
+                {
+                    throw new IOException($"The copy of '{file}' did not match the original.");
+                }
+            }
+
+            File.WriteAllText(Path.Combine(staging, LocationFileName), location.AppPath);
+
+            if (Directory.Exists(target))
+            {
+                Directory.Delete(target);
+            }
+
+            Directory.Move(staging, target);
+            _log.Info($"Backup moved from the game folder to {target} ({files.Length} file(s)).");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            try
+            {
+                if (Directory.Exists(staging))
+                {
+                    Directory.Delete(staging, recursive: true);
+                }
+            }
+            catch
+            {
+            }
+
+            _log.Error("The backup in the game folder could not be moved to app data. It was left in place.", ex);
+            throw new BackupMigrationException(
+                "Your existing BMTB backup could not be moved to its new location.", ex);
+        }
+
+        try
+        {
+            Directory.Delete(legacy, recursive: true);
+        }
+        catch (Exception ex)
+        {
+            _log.Warn($"The old backup folder could not be removed from the game folder: {ex.Message}");
+        }
+    }
+
+    private void EnsureBackupRoot(FiveMLocation location)
+    {
+        var root = BackupRoot(location);
+        Directory.CreateDirectory(root);
+
+        var marker = Path.Combine(root, LocationFileName);
+        if (!File.Exists(marker))
+        {
+            File.WriteAllText(marker, location.AppPath);
+        }
+    }
 
     public BackupManifest? LoadManifest(string backupDirectory)
     {
@@ -61,6 +192,8 @@ public sealed class BackupService
         FiveMLocation location,
         CancellationToken cancellationToken = default)
     {
+        await MigrateLegacyBackupAsync(location, cancellationToken).ConfigureAwait(false);
+
         var directory = OriginalBackupDirectory(location);
 
         if (TryReadManifest(directory, out var manifest))
@@ -86,6 +219,8 @@ public sealed class BackupService
             ? OriginalBackupDirectory(location)
             : SessionBackupDirectory(location);
 
+        await MigrateLegacyBackupAsync(location, cancellationToken).ConfigureAwait(false);
+        EnsureBackupRoot(location);
         EnsureNoLinks(location, directory);
 
         if (kind == BackupKind.Original)
@@ -473,17 +608,19 @@ public sealed class BackupService
         && !string.IsNullOrWhiteSpace(entry.Sha256)
         && payloadHashes.Any(hash => HashService.HashesMatch(entry.Sha256, hash));
 
-    /// Refuses to operate when the plugins folder, the backup folder, or anything
-    /// between them and FiveM.app is a junction or symlink, which could redirect
-    /// writes and deletes outside the game folder.
+    /// Refuses to operate when the plugins folder, this game's backup folder, or
+    /// anything between them and their roots is a junction or symlink, which could
+    /// redirect writes and deletes somewhere else entirely.
     public void EnsureNoLinks(FiveMLocation location, params string[] paths)
     {
-        foreach (var path in paths.Append(location.PluginsPath).Append(location.BackupRootPath))
+        foreach (var path in paths.Append(location.PluginsPath).Append(BackupRoot(location)))
         {
-            if (PathSafety.HasReparsePointBelow(location.AppPath, path))
+            var root = PathSafety.IsUnder(_backupsRoot, path) ? _backupsRoot : location.AppPath;
+
+            if (PathSafety.HasReparsePointBelow(root, path))
             {
                 throw new IOException(
-                    $"'{path}' is a link to another location. BMTB only writes inside the real game folder.");
+                    $"'{path}' is a link to another location. BMTB only writes inside the real folders.");
             }
         }
     }
@@ -536,9 +673,16 @@ public sealed class BackupService
         FiveMLocation location,
         CancellationToken cancellationToken = default)
     {
+        if (!location.IsValid)
+        {
+            return false;
+        }
+
+        await MigrateLegacyBackupAsync(location, cancellationToken).ConfigureAwait(false);
+
         var directory = SessionBackupDirectory(location);
 
-        if (!location.IsValid || !Directory.Exists(directory))
+        if (!Directory.Exists(directory))
         {
             return false;
         }

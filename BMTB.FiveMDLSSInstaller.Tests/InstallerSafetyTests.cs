@@ -555,7 +555,7 @@ public class InstallerSafetyTests
         Assert.False(result.RolledBack);
         Assert.Contains("link", result.UserMessage, StringComparison.OrdinalIgnoreCase);
         Assert.Empty(Directory.EnumerateFileSystemEntries(outside));
-        Assert.False(Directory.Exists(fixture.Location.BackupRootPath));
+        Assert.False(Directory.Exists(fixture.Backup.BackupRoot(fixture.Location)));
 
         Directory.Delete(shaders);
     }
@@ -577,7 +577,7 @@ public class InstallerSafetyTests
 
         Assert.False(result.Success);
         Assert.False(File.Exists(Path.Combine(gameFolder, "dxgi.dll")));
-        Assert.False(Directory.Exists(location.BackupRootPath));
+        Assert.False(Directory.Exists(fixture.Backup.BackupRoot(location)));
     }
 
     [Fact]
@@ -656,7 +656,8 @@ public class InstallerSafetyTests
 
         Assert.False(result.Success);
         Assert.False(result.RolledBack);
-        Assert.False(Directory.Exists(Path.Combine(wrongFolder, AppConstants.BackupFolderName)));
+        Assert.False(Directory.Exists(Path.Combine(wrongFolder, AppConstants.LegacyBackupFolderName)));
+        Assert.False(Directory.Exists(fixture.BackupsRoot));
     }
 
     [Fact]
@@ -670,7 +671,8 @@ public class InstallerSafetyTests
         Assert.False(result.Success);
         Assert.False(result.RolledBack);
         Assert.Contains("close FiveM", result.UserMessage, StringComparison.OrdinalIgnoreCase);
-        Assert.False(Directory.Exists(Path.Combine(fixture.AppPath, AppConstants.BackupFolderName)));
+        Assert.False(Directory.Exists(Path.Combine(fixture.AppPath, AppConstants.LegacyBackupFolderName)));
+        Assert.False(Directory.Exists(fixture.BackupsRoot));
         Assert.False(fixture.PluginFileExists(PayloadService.GpuSpecificFileName));
 
         var report = await fixture.Health.EvaluateAsync(
@@ -730,8 +732,7 @@ public class InstallerSafetyTests
         await fixture.Hash.ComputeFileHashAsync(
             PathSafety.ResolveUnderRoot(fixture.PluginsPath, relativePath));
 
-    /// Path plus content of every file under the plugins folder, ignoring the
-    /// installer's own backup folder.
+    /// Path plus content of every file under the plugins folder.
     private static Dictionary<string, string> Snapshot(string pluginsPath) =>
         Directory.EnumerateFiles(pluginsPath, "*", SearchOption.AllDirectories)
             .ToDictionary(

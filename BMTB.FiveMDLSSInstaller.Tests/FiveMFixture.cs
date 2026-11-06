@@ -63,7 +63,8 @@ public sealed class FiveMFixture : IDisposable
         Payload = new TestPayload();
         Detection = new FiveMDetectionService(Log);
         Processes = new StubProcessDetection(Log);
-        Backup = new BackupService(Log, Hash);
+        BackupsRoot = Path.Combine(Root, "Backups");
+        Backup = new BackupService(Log, Hash, BackupsRoot);
         Installer = new InstallerService(Log, Payload, Backup, Hash, Detection, Processes);
         Restore = new RestoreService(Log, Backup, Processes, Detection, Payload, Hash);
         Status = new InstallStatusService(Log, Hash, Payload);
@@ -77,6 +78,9 @@ public sealed class FiveMFixture : IDisposable
     public string AppPath { get; }
 
     public string PluginsPath => Path.Combine(AppPath, "plugins");
+
+    /// Stands in for %LOCALAPPDATA%\BMTB\FiveMDLSS5\Backups.
+    public string BackupsRoot { get; }
 
     public FiveMLocation Location { get; }
 

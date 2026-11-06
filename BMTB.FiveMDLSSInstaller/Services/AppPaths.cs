@@ -17,6 +17,10 @@ public static class AppPaths
 
     public static string SettingsFile => Path.Combine(DataRoot, "settings.json");
 
+    /// Restore points live here rather than in the game folder, so reinstalling or
+    /// cleaning FiveM can never delete the user's only copy of their original files.
+    public static string BackupsRoot => Path.Combine(DataRoot, "Backups");
+
     public static string DefaultFiveMAppPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "FiveM",

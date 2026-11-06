@@ -409,6 +409,7 @@ public sealed class InstallerService
 
     private static string FriendlyMessage(Exception exception) => exception switch
     {
+        BackupMigrationException => "Your existing BMTB backup could not be moved to its new location, so nothing was changed.",
         UnauthorizedAccessException => "Unable to access selected folder.",
         FileNotFoundException => "One or more files could not be copied.",
         InvalidDataException => "File verification failed.",

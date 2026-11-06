@@ -74,7 +74,16 @@ public sealed class RestoreService
                     ex.Message, false);
             }
 
-            await _backup.RecoverInterruptedSessionAsync(location, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await _backup.RecoverInterruptedSessionAsync(location, cancellationToken).ConfigureAwait(false);
+            }
+            catch (BackupMigrationException ex)
+            {
+                return new InstallResult(false, InstallOperation.Restore, package,
+                    "Your existing BMTB backup could not be moved to its new location, so nothing was changed.",
+                    ex.ToString(), false);
+            }
 
             var directory = _backup.OriginalBackupDirectory(location);
             var manifest = await _backup.LoadOriginalBackupAsync(location, cancellationToken).ConfigureAwait(false);
