@@ -372,6 +372,58 @@ public class InstallerSafetyTests
     }
 
     [Fact]
+    public async Task AGameUpdateAfterInstallIsRecognisedAsTheCauseOfMissingFiles()
+    {
+        using var fixture = new FiveMFixture();
+        await fixture.InstallAsync();
+
+        var status = await fixture.Status.GetStatusAsync(fixture.Location, DlssPackageType.Rtx50);
+        Assert.Null(fixture.Status.GameUpdatedSince(fixture.Location, status.InstalledUtc));
+
+        // BMTB's own fingerprint and payload files never count as a game update.
+        File.SetLastWriteTimeUtc(
+            Path.Combine(fixture.PluginsPath, AppConstants.InstallManifestFileName), DateTime.UtcNow.AddHours(1));
+        Assert.Null(fixture.Status.GameUpdatedSince(fixture.Location, status.InstalledUtc));
+
+        var updatedAt = DateTime.UtcNow.AddMinutes(30);
+        File.SetLastWriteTimeUtc(Path.Combine(fixture.AppPath, "CitizenFX.ini"), updatedAt);
+        File.Delete(Path.Combine(fixture.PluginsPath, PayloadService.GpuSpecificFileName));
+
+        var after = await fixture.Status.GetStatusAsync(fixture.Location, DlssPackageType.Rtx50);
+        var detected = fixture.Status.GameUpdatedSince(fixture.Location, after.InstalledUtc);
+
+        Assert.Equal(InstallStatusKind.MissingFiles, after.Kind);
+        Assert.NotNull(detected);
+        Assert.True(Math.Abs((detected!.Value.UtcDateTime - updatedAt).TotalSeconds) < 2);
+    }
+
+    [Fact]
+    public async Task TheFolderWatcherReportsABurstOfChangesOnce()
+    {
+        using var fixture = new FiveMFixture();
+        using var watcher = new FolderChangeWatcher(fixture.PluginsPath, TimeSpan.FromMilliseconds(300));
+
+        var notifications = 0;
+        var settled = new TaskCompletionSource();
+        watcher.Changed += (_, _) =>
+        {
+            Interlocked.Increment(ref notifications);
+            settled.TrySetResult();
+        };
+
+        for (var i = 0; i < 10; i++)
+        {
+            fixture.WritePluginFile("dxgi.dll", $"FIVEM UPDATE {i}");
+            await Task.Delay(20);
+        }
+
+        await settled.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await Task.Delay(700);
+
+        Assert.Equal(1, notifications);
+    }
+
+    [Fact]
     public async Task RestoreReportsRealProgressThatOnlyMovesForward()
     {
         using var fixture = new FiveMFixture();

@@ -131,6 +131,51 @@ public sealed class InstallStatusService
         return new InstallStatus(kind, installedPackage, manifest.InstalledUtc, manifest.Version, problems);
     }
 
+    /// When the game's own files (not BMTB's) were rewritten after BMTB installed,
+    /// returns the time of the most recent change: the usual sign of a game update,
+    /// which is also the usual reason BMTB files go missing. Null otherwise.
+    public DateTimeOffset? GameUpdatedSince(FiveMLocation location, DateTimeOffset? installedUtc)
+    {
+        if (!location.IsValid || installedUtc is not { } since || !Directory.Exists(location.AppPath))
+        {
+            return null;
+        }
+
+        var bmtbOwned = new HashSet<string>(
+            _payload.ControlledRelativePaths(DlssPackageType.Rtx50)
+                .Concat(_payload.ControlledRelativePaths(DlssPackageType.Rtx20_30_40))
+                .Append(AppConstants.InstallManifestFileName)
+                .Select(path => Path.GetFileName(path)),
+            StringComparer.OrdinalIgnoreCase);
+
+        try
+        {
+            DateTimeOffset? latest = null;
+
+            foreach (var file in Directory.EnumerateFiles(location.AppPath))
+            {
+                if (bmtbOwned.Contains(Path.GetFileName(file))
+                    || file.EndsWith(BackupService.TempSuffix, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var written = new DateTimeOffset(File.GetLastWriteTimeUtc(file), TimeSpan.Zero);
+                if (written > since && (latest is null || written > latest))
+                {
+                    latest = written;
+                }
+            }
+
+            return latest;
+        }
+        catch (Exception ex)
+        {
+            _log.Warn($"Could not check for a game update: {ex.Message}");
+            return null;
+        }
+    }
+
     /// True when controlled files already exist without a BMTB fingerprint, i.e. the
     /// user already has ReShade or another graphics modification installed.
     public bool HasForeignGraphicsMod(FiveMLocation location, DlssPackageType selectedPackage)

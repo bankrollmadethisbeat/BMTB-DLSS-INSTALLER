@@ -50,6 +50,8 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly ManualGameStore _manualGames;
 
     private CancellationTokenSource? _operationCts;
+    private FolderChangeWatcher? _pluginsWatcher;
+    private InstallStatusKind? _lastStatusKind;
     private GitHubReleaseInfo? _pendingRelease;
     private string? _verifiedUpdatePath;
     private DlssPackageType _pendingPackage;
@@ -392,7 +394,7 @@ public sealed partial class MainViewModel : ObservableObject
         var gpu = await _gpu.DetectAsync().ConfigureAwait(true);
         ApplyGpu(gpu);
 
-        await RefreshStatusAsync().ConfigureAwait(true);
+        await RefreshStatusAsync(announceExternalChanges: true).ConfigureAwait(true);
     }
 
     private async Task RecoverInterruptedOperationAsync()
@@ -418,6 +420,8 @@ public sealed partial class MainViewModel : ObservableObject
     private void ApplyLocation(FiveMLocation location, bool announce)
     {
         Location = location;
+        _lastStatusKind = null;
+        WatchPluginsFolder(location);
         FiveMPathFull = location.AppPath;
         FiveMPathDisplay = PathSafety.Shorten(location.AppPath);
         GameCardLabel = location.IsGenericGame ? "GAME FOLDER" : "FIVEM INSTALLATION";
@@ -509,7 +513,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     // -------------------------------------------------------------- refresh
 
-    public async Task RefreshStatusAsync()
+    public async Task RefreshStatusAsync(bool announceExternalChanges = false)
     {
         SyncPackageOptions();
 
@@ -552,7 +556,59 @@ public sealed partial class MainViewModel : ObservableObject
         ReadyMessage = action.ReadyMessage;
         CanRepair = action.ShowSecondaryRepair;
         _pendingOperation = action.Operation;
+
+        if (InstallStatus.Kind is InstallStatusKind.Modified or InstallStatusKind.MissingFiles)
+        {
+            var notice = ExternalChangeNotice();
+            ReadyMessage = notice;
+
+            if (announceExternalChanges && _lastStatusKind != InstallStatus.Kind)
+            {
+                ShowToast(notice);
+            }
+        }
+
+        _lastStatusKind = InstallStatus.Kind;
         UpdateInstallMarks();
+    }
+
+    private string ExternalChangeNotice()
+    {
+        var count = InstallStatus.ProblemFiles.Count;
+        var files = count == 1 ? "1 DLSS file" : $"{count} DLSS files";
+
+        return _status.GameUpdatedSince(Location, InstallStatus.InstalledUtc) is { } updatedUtc
+            ? $"{Location.ProductLabel} was updated on {updatedUtc.LocalDateTime:MMM d} and changed {files}. Click Repair to put them back."
+            : $"{files} changed since installation. Click Repair to put them back.";
+    }
+
+    /// Keeps the dashboard honest while the app stays open: a FiveM update that
+    /// rewrites plugins shows up as "needs repair" without pressing Refresh.
+    private void WatchPluginsFolder(FiveMLocation location)
+    {
+        _pluginsWatcher?.Dispose();
+        _pluginsWatcher = null;
+
+        if (!location.IsValid || !Directory.Exists(location.PluginsPath))
+        {
+            return;
+        }
+
+        try
+        {
+            _pluginsWatcher = new FolderChangeWatcher(location.PluginsPath, TimeSpan.FromSeconds(2));
+            _pluginsWatcher.Changed += (_, _) => Application.Current?.Dispatcher.InvokeAsync(async () =>
+            {
+                if (!IsBusy && Location == location)
+                {
+                    await RefreshStatusAsync(announceExternalChanges: true).ConfigureAwait(true);
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            _log.Warn($"Plugins folder changes will not be noticed automatically: {ex.Message}");
+        }
     }
 
     // ------------------------------------------------------------- commands
