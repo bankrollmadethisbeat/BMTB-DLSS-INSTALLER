@@ -411,8 +411,7 @@ public sealed partial class GameLibraryViewModel : ObservableObject
             var map = new Dictionary<string, ImageSource?>(StringComparer.OrdinalIgnoreCase);
             foreach (var launcher in foundLaunchers)
             {
-                var exe = GameLibraryService.ResolveLauncherExecutable(launcher.Name, launcher.Path);
-                map[launcher.Name] = NativeIconService.Extract(exe);
+                map[launcher.Name] = LauncherIconService.Get(launcher.Name, launcher.Path);
             }
 
             var dispatcher = Application.Current?.Dispatcher;
@@ -423,15 +422,10 @@ public sealed partial class GameLibraryViewModel : ObservableObject
 
             foreach (var option in snapshot)
             {
-                map.TryGetValue(option.LauncherName, out var launcherIcon);
-                if (launcherIcon is null)
+                if (!map.TryGetValue(option.LauncherName, out var launcherIcon))
                 {
-                    var exe = GameLibraryService.ResolveLauncherExecutable(option.LauncherName);
-                    launcherIcon = NativeIconService.Extract(exe);
-                    if (launcherIcon is not null)
-                    {
-                        map[option.LauncherName] = launcherIcon;
-                    }
+                    launcherIcon = LauncherIconService.Get(option.LauncherName);
+                    map[option.LauncherName] = launcherIcon;
                 }
 
                 var icon = NativeIconService.Extract(option.Game.Location.LauncherPath);
@@ -476,18 +470,12 @@ public sealed partial class GameLibraryViewModel : ObservableObject
                 option.Game.Location.LauncherPath, "SplashScreenImage"),
             BannerDecodeWidth);
 
-        if (_launcherIcons.TryGetValue(option.LauncherName, out var launcherIcon))
+        if (!_launcherIcons.TryGetValue(option.LauncherName, out var launcherIcon) || launcherIcon is null)
         {
-            option.LauncherIcon = launcherIcon;
+            launcherIcon = LauncherIconService.Get(option.LauncherName);
+            _launcherIcons[option.LauncherName] = launcherIcon;
         }
-        else
-        {
-            var exe = GameLibraryService.ResolveLauncherExecutable(option.LauncherName);
-            option.LauncherIcon = NativeIconService.Extract(exe);
-            if (option.LauncherIcon is not null)
-            {
-                _launcherIcons[option.LauncherName] = option.LauncherIcon;
-            }
-        }
+
+        option.LauncherIcon = launcherIcon;
     }
 }

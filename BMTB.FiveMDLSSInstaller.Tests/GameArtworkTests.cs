@@ -92,6 +92,31 @@ public class GameArtworkTests : IDisposable
         Assert.Equal(banner, game.ArtworkPath);
     }
 
+    [Fact]
+    public void StoreLaunchersUseTheirLargestTransparentLogo()
+    {
+        var package = Folder("Microsoft.GamingApp_1.0_x64");
+        var assets = Folder("Microsoft.GamingApp_1.0_x64", "assets");
+        Touch(assets, "Xbox_AppList.targetsize-32.png");
+        Touch(assets, "Xbox_AppList.targetsize-256.png");
+        var unplated = Touch(assets, "Xbox_AppList.targetsize-256_altform-unplated.png");
+
+        Assert.Equal(unplated, LauncherIconService.PickLogoVariant(package, @"assets\Xbox_AppList.png"));
+
+        File.Delete(unplated);
+        Assert.Equal(Path.Combine(assets, "Xbox_AppList.targetsize-256.png"),
+            LauncherIconService.PickLogoVariant(package, @"assets\Xbox_AppList.png"));
+        Assert.Null(LauncherIconService.PickLogoVariant(package, @"missing\Logo.png"));
+    }
+
+    [Fact]
+    public void EveryLauncherGetsAMarkEvenWhenItIsNotInstalled()
+    {
+        Assert.IsType<System.Windows.Media.DrawingImage>(LauncherIconService.Get("Some Launcher That Is Not Installed"));
+        Assert.IsType<System.Windows.Media.DrawingImage>(LauncherIconService.Get(GameLibraryService.OtherLauncher));
+        Assert.IsType<System.Windows.Media.DrawingImage>(LauncherIconService.Get(DiscoveredGame.ManualLauncher));
+    }
+
     [Theory]
     [InlineData("Grand Theft Auto V", "GT")]
     [InlineData("BeamNG.drive", "BD")]

@@ -61,10 +61,6 @@ public sealed partial class GameOption : ObservableObject
 
     public Brush FallbackBrush { get; }
 
-    public string LauncherInitial => string.IsNullOrWhiteSpace(LauncherName)
-        ? "?"
-        : char.ToUpperInvariant(LauncherName.Trim()[0]).ToString();
-
     public bool IsManual { get; }
 
     public bool HasIcon => Icon is not null;

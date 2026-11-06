@@ -16,6 +16,8 @@ public sealed partial class LauncherFilter : ObservableObject
 
     public string Label => Launcher ?? "All";
 
+    public bool IsAll => Launcher is null;
+
     public int Count { get; }
 
     [ObservableProperty]

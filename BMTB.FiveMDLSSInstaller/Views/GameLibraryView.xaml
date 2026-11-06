@@ -108,7 +108,11 @@
                             </Style>
                         </Button.Style>
                         <StackPanel Orientation="Horizontal">
-                            <Image Source="{Binding Icon}" Width="14" Height="14" Margin="0,0,7,0"
+                            <Path Data="{StaticResource IconLibrary}" Width="12" Height="12" Stretch="Uniform"
+                                  Margin="0,0,7,0" VerticalAlignment="Center"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  Visibility="{Binding IsAll, Converter={StaticResource BoolToVisibility}}" />
+                            <Image Source="{Binding Icon}" Width="16" Height="16" Margin="0,0,7,0"
                                    RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center"
                                    Visibility="{Binding HasIcon, Converter={StaticResource BoolToVisibility}}" />
                             <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
@@ -241,20 +245,14 @@
                                             <TextBlock FontSize="13.5" FontWeight="SemiBold"
                                                        TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
                                             <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                                <Grid Width="14" Height="14" Margin="0,0,6,0" VerticalAlignment="Center">
-                                                    <Image Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
-                                                           Source="{Binding LauncherIcon}"
-                                                           Visibility="{Binding HasLauncherIcon,
-                                                                        Converter={StaticResource BoolToVisibility}}" />
+                                                <Grid Width="16" Height="16" Margin="0,0,7,0" VerticalAlignment="Center">
+                                                    <!-- Placeholder while the launcher icon loads -->
                                                     <Border CornerRadius="4" Background="{StaticResource SurfaceHoverBrush}"
                                                             Visibility="{Binding HasLauncherIcon,
                                                                          Converter={StaticResource BoolToVisibility},
-                                                                         ConverterParameter=invert}">
-                                                        <TextBlock FontSize="8.5" FontWeight="Bold"
-                                                                   Foreground="{StaticResource TextSecondaryBrush}"
-                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                                   Text="{Binding LauncherInitial}" />
-                                                    </Border>
+                                                                         ConverterParameter=invert}" />
+                                                    <Image Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
+                                                           Source="{Binding LauncherIcon}" />
                                                 </Grid>
                                                 <TextBlock Style="{StaticResource CaptionText}" FontSize="11.5"
                                                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
