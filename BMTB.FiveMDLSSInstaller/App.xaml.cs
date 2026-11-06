@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Threading;
 using BMTB.FiveMDLSSInstaller.Services;
@@ -8,12 +9,19 @@ namespace BMTB.FiveMDLSSInstaller;
 public partial class App : Application
 {
     private const string InstanceMutexName = @"Local\BMTB.FiveMDLSS5.Installer";
+    private const string ActivateEventName = @"Local\BMTB.FiveMDLSS5.Installer.Activate";
+    private const int AsfwAny = -1;
 
     private LoggingService? _log;
     private Mutex? _instanceMutex;
+    private EventWaitHandle? _activateEvent;
+    private RegisteredWaitHandle? _activateRegistration;
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _activateRegistration?.Unregister(null);
+        _activateEvent?.Dispose();
+
         if (_instanceMutex is not null)
         {
             _instanceMutex.ReleaseMutex();
@@ -42,16 +50,22 @@ public partial class App : Application
         }
 
         // Two copies writing to the same plugins folder would defeat the rollback snapshot.
+        // The event is opened before the mutex check so a signal sent while the first
+        // copy is still starting up stays set until that copy starts listening.
+        _activateEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ActivateEventName);
         _instanceMutex = new Mutex(initiallyOwned: true, InstanceMutexName, out var firstInstance);
         if (!firstInstance)
         {
             _instanceMutex.Dispose();
             _instanceMutex = null;
-            MessageBox.Show(
-                $"{AppConstants.AppName} is already open.",
-                AppConstants.AppName,
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+
+            // Only the process the user just launched may hand over foreground rights.
+            AllowSetForegroundWindow(AsfwAny);
+            _activateEvent.Set();
+            _activateEvent.Dispose();
+            _activateEvent = null;
+
+            _log.Info("A second copy was started; the open window was brought to the front instead.");
             Shutdown();
             return;
         }
@@ -65,8 +79,41 @@ public partial class App : Application
         MainWindow = window;
         window.Show();
 
+        _activateRegistration = ThreadPool.RegisterWaitForSingleObject(
+            _activateEvent,
+            (_, _) => Dispatcher.BeginInvoke(new Action(BringToFront)),
+            null,
+            Timeout.Infinite,
+            executeOnlyOnce: false);
+
         _ = viewModel.InitializeAsync();
     }
+
+    private void BringToFront()
+    {
+        if (MainWindow is not { } window)
+        {
+            return;
+        }
+
+        if (window.WindowState == WindowState.Minimized)
+        {
+            window.WindowState = WindowState.Normal;
+        }
+
+        window.Show();
+        window.Activate();
+
+        // Activate alone can leave the window behind others if Windows refuses the
+        // focus change; a brief topmost flip still raises it.
+        window.Topmost = true;
+        window.Topmost = false;
+        window.Focus();
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AllowSetForegroundWindow(int processId);
 
     private static MainViewModel BuildViewModel(LoggingService log)
     {
