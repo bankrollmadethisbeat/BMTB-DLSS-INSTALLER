@@ -26,6 +26,8 @@ public class UpdaterTests : IDisposable
         }
     }
 
+    private LoggingService NewLog() => new(Path.Combine(_root, "installer.log"));
+
     private UpdateStateStore NewStore(LoggingService log) =>
         new(log, Path.Combine(_root, "update-state.json"));
 
@@ -49,7 +51,7 @@ public class UpdaterTests : IDisposable
     [Fact]
     public async Task AnUnreachableGitHubNeverBreaksTheInstaller()
     {
-        var log = new LoggingService();
+        var log = NewLog();
         var service = Offline(log, NewStore(log));
 
         var result = await service.CheckAsync(userRequested: true);
@@ -61,7 +63,7 @@ public class UpdaterTests : IDisposable
     [Fact]
     public async Task AnUntrustedDownloadUrlIsNeverFetched()
     {
-        var log = new LoggingService();
+        var log = NewLog();
         var github = Offline(log, NewStore(log));
         var apply = new UpdateApplyService(log, github, new UpdateVerificationService(log, new HashService()));
 
@@ -77,7 +79,7 @@ public class UpdaterTests : IDisposable
     [Fact]
     public async Task AReleaseWithoutADigestIsNeverDownloaded()
     {
-        var log = new LoggingService();
+        var log = NewLog();
         var github = Offline(log, NewStore(log));
         var apply = new UpdateApplyService(log, github, new UpdateVerificationService(log, new HashService()));
 
@@ -122,7 +124,7 @@ public class UpdaterTests : IDisposable
     [Fact]
     public async Task SkippingOneVersionStillShowsTheNextRelease()
     {
-        var log = new LoggingService();
+        var log = NewLog();
         var store = NewStore(log);
 
         store.SkipVersion("1.1.0");
@@ -139,7 +141,7 @@ public class UpdaterTests : IDisposable
     [Fact]
     public async Task ASkippedVersionStaysQuietUntilANewerOneAppears()
     {
-        var log = new LoggingService();
+        var log = NewLog();
         var store = NewStore(log);
 
         var release = Release("1.1.0");
@@ -189,7 +191,7 @@ public class UpdaterTests : IDisposable
     [Fact]
     public async Task AHashMismatchOrMissingDigestStopsTheUpdate()
     {
-        var log = new LoggingService();
+        var log = NewLog();
         var verification = new UpdateVerificationService(log, new HashService());
 
         Directory.CreateDirectory(_root);
@@ -212,7 +214,7 @@ public class UpdaterTests : IDisposable
     [Fact]
     public async Task AnUnsignedUpdateIsRejectedWhenSignaturesAreRequired()
     {
-        var log = new LoggingService();
+        var log = NewLog();
         var verification = new UpdateVerificationService(log, new HashService())
         {
             RequireAuthenticodeSignature = true,
@@ -232,7 +234,7 @@ public class UpdaterTests : IDisposable
     [Fact]
     public async Task AMissingDownloadIsReportedRatherThanLaunched()
     {
-        var log = new LoggingService();
+        var log = NewLog();
         var verification = new UpdateVerificationService(log, new HashService());
 
         var result = await verification.VerifyAsync(Path.Combine(_root, "missing.exe"), SampleDigest);
@@ -321,7 +323,7 @@ public class UpdaterTests : IDisposable
         var started = new List<string>();
 
         var outcome = UpdaterMode.Apply(
-            new UpdaterMode.Request(ExitedProcessId, target), source, updatesRoot, new LoggingService(),
+            new UpdaterMode.Request(ExitedProcessId, target), source, updatesRoot, NewLog(),
             (from, to) => File.Copy(from, to, overwrite: true), started.Add);
 
         Assert.Equal(UpdaterMode.Outcome.Replaced, outcome);
@@ -337,7 +339,7 @@ public class UpdaterTests : IDisposable
         var started = new List<string>();
 
         var outcome = UpdaterMode.Apply(
-            new UpdaterMode.Request(ExitedProcessId, target), source, updatesRoot, new LoggingService(),
+            new UpdaterMode.Request(ExitedProcessId, target), source, updatesRoot, NewLog(),
             (_, to) =>
             {
                 File.WriteAllText(to, "half written");
@@ -359,7 +361,7 @@ public class UpdaterTests : IDisposable
 
         // The test host is alive and is not the installer being replaced.
         var outcome = UpdaterMode.Apply(
-            new UpdaterMode.Request(Environment.ProcessId, target), source, updatesRoot, new LoggingService(),
+            new UpdaterMode.Request(Environment.ProcessId, target), source, updatesRoot, NewLog(),
             (from, to) => File.Copy(from, to, overwrite: true), started.Add);
 
         Assert.Equal(UpdaterMode.Outcome.Refused, outcome);
@@ -370,7 +372,7 @@ public class UpdaterTests : IDisposable
     [Fact]
     public void SkippingAVersionIsRememberedAndClearable()
     {
-        var log = new LoggingService();
+        var log = NewLog();
         var store = NewStore(log);
 
         store.SkipVersion("v1.4.0");
@@ -385,7 +387,7 @@ public class UpdaterTests : IDisposable
     [Fact]
     public async Task CachedUpdateIsSurfacedOnTheNextLaunchWithoutGitHub()
     {
-        var log = new LoggingService();
+        var log = NewLog();
         var store = NewStore(log);
 
         var release = Release("1.10.0");
@@ -404,7 +406,7 @@ public class UpdaterTests : IDisposable
     [InlineData(null, null)]
     public async Task ACachedUntrustedOrUnverifiableAssetIsNotOfferedAsAnUpdate(string? url, string? digest)
     {
-        var log = new LoggingService();
+        var log = NewLog();
         var store = NewStore(log);
 
         var release = Release("1.10.0", url, digest);
@@ -419,7 +421,7 @@ public class UpdaterTests : IDisposable
     [Fact]
     public void AutomaticChecksAreThrottledButManualChecksAreNot()
     {
-        var log = new LoggingService();
+        var log = NewLog();
         var store = NewStore(log);
 
         var justChecked = new UpdateState { LastCheckedUtc = DateTimeOffset.UtcNow };

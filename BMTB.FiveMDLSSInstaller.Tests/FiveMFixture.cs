@@ -58,7 +58,7 @@ public sealed class FiveMFixture : IDisposable
         WritePluginFile(UnrelatedPlugin, "UNRELATED FILE - must survive everything");
         WritePluginFile(UnrelatedShader, "// UNRELATED FILE - must survive everything");
 
-        Log = new LoggingService();
+        Log = new LoggingService(Path.Combine(Root, "installer.log"));
         Hash = new HashService();
         Payload = new TestPayload();
         Detection = new FiveMDetectionService(Log);

@@ -11,13 +11,23 @@ public sealed class LoggingService
     private readonly object _sync = new();
     private readonly List<string> _session = new();
 
-    public string LogFilePath => AppPaths.LogFile;
+    public string LogFilePath { get; }
 
-    public LoggingService()
+    public LoggingService(string? logFilePath = null)
     {
+        LogFilePath = logFilePath ?? AppPaths.LogFile;
+
         try
         {
-            AppPaths.EnsureDataRoot();
+            if (logFilePath is null)
+            {
+                AppPaths.EnsureDataRoot();
+            }
+            else
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(logFilePath))!);
+            }
+
             TrimIfTooLarge();
         }
         catch
