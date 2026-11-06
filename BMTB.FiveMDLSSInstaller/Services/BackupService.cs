@@ -79,7 +79,8 @@ public sealed class BackupService
         FiveMLocation location,
         IReadOnlyList<string> controlledRelativePaths,
         BackupKind kind,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IProgress<double>? progress = null)
     {
         var directory = kind == BackupKind.Original
             ? OriginalBackupDirectory(location)
@@ -121,6 +122,7 @@ public sealed class BackupService
             CreatedUtc = DateTimeOffset.UtcNow
         };
 
+        var done = 0;
         foreach (var relativePath in controlledRelativePaths)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -132,6 +134,8 @@ public sealed class BackupService
             {
                 manifest.Files.Add(entry);
             }
+
+            progress?.Report(++done / (double)Math.Max(1, controlledRelativePaths.Count));
         }
 
         await WriteManifestAsync(directory, manifest, cancellationToken).ConfigureAwait(false);
@@ -352,7 +356,8 @@ public sealed class BackupService
         BackupManifest manifest,
         IReadOnlyDictionary<string, IReadOnlyList<string>>? payloadHashCandidatesByPath = null,
         bool treatPayloadBackedUpFilesAsInstallerOwned = false,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IProgress<double>? progress = null)
     {
         var filesRoot = Path.Combine(backupDirectory, FilesFolderName);
         EnsureNoLinks(location, backupDirectory);
@@ -417,10 +422,12 @@ public sealed class BackupService
         }
 
         var changed = 0;
+        var applied = 0;
 
         foreach (var (entry, target, source) in plan)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            progress?.Report(applied++ / (double)Math.Max(1, plan.Count));
 
             if (source is null)
             {
@@ -453,6 +460,7 @@ public sealed class BackupService
             changed++;
         }
 
+        progress?.Report(1);
         _log.Info($"Restore applied {changed} change(s) from {Path.GetFileName(backupDirectory)} backup.");
         return changed;
     }

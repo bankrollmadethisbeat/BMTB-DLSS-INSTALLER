@@ -98,10 +98,7 @@ public sealed partial class MainViewModel : ObservableObject
             new(DlssPackageType.Rtx50, "RTX 5060 · 5070 · 5070 Ti · 5080 · 5090")
         };
 
-        foreach (var stage in InstallStageInfo.Ordered)
-        {
-            StageRows.Add(new StageRow(stage));
-        }
+        UseStageRows(InstallStageInfo.Ordered.Select(stage => stage.Label()));
     }
 
     // ---------------------------------------------------------------- state
@@ -985,7 +982,7 @@ public sealed partial class MainViewModel : ObservableObject
         ProgressPercent = 0;
         ProgressTitle = operation == InstallOperation.Repair ? "Repairing DLSS 5" : "Installing DLSS 5";
         ProgressMessage = InstallStage.Validate.Message();
-        ResetStageRows();
+        UseStageRows(InstallStageInfo.Ordered.Select(stage => stage.Label()));
 
         _operationCts = new CancellationTokenSource();
 
@@ -1074,18 +1071,29 @@ public sealed partial class MainViewModel : ObservableObject
         Content = MainContent.Installing;
         ProgressTitle = "Restoring original files";
         ProgressMessage = $"Restoring your previous {Location.ProductLabel} files...";
-        ProgressPercent = 40;
-        ResetStageRows();
+        ProgressPercent = 0;
+        UseStageRows(RestoreStageInfo.Ordered.Select(stage => stage.Label()));
+
+        var progress = new Progress<RestoreProgress>(update =>
+        {
+            ProgressPercent = Math.Clamp(update.Percent, 0, 100);
+            ProgressMessage = update.Stage.Message();
+            MarkStage(update.Stage);
+        });
 
         try
         {
-            var result = await _restore.RestoreOriginalFilesAsync(Location).ConfigureAwait(true);
-            ProgressPercent = 100;
+            var result = await _restore.RestoreOriginalFilesAsync(Location, progress).ConfigureAwait(true);
 
             await RefreshStatusAsync().ConfigureAwait(true);
 
             if (result.Success)
             {
+                foreach (var row in StageRows)
+                {
+                    row.Level = StatusLevel.Success;
+                }
+
                 ResultTitle = "ORIGINAL FILES RESTORED";
                 ResultSubtitle = $"Previous {Location.ProductLabel} files restored successfully.";
                 Content = MainContent.Completed;
@@ -1512,18 +1520,22 @@ public sealed partial class MainViewModel : ObservableObject
         Overlay = OverlayKind.Error;
     }
 
-    private void ResetStageRows()
+    /// Install and restore show different checklists on the same progress screen.
+    private void UseStageRows(IEnumerable<string> labels)
     {
-        foreach (var row in StageRows)
+        StageRows.Clear();
+        foreach (var label in labels)
         {
-            row.Level = StatusLevel.Neutral;
+            StageRows.Add(new StageRow(label));
         }
     }
 
-    private void MarkStage(InstallStage stage)
-    {
-        var index = Array.IndexOf(InstallStageInfo.Ordered, stage);
+    private void MarkStage(InstallStage stage) => MarkStage(Array.IndexOf(InstallStageInfo.Ordered, stage));
 
+    private void MarkStage(RestoreStage stage) => MarkStage(Array.IndexOf(RestoreStageInfo.Ordered, stage));
+
+    private void MarkStage(int index)
+    {
         for (var i = 0; i < StageRows.Count; i++)
         {
             StageRows[i].Level = i < index

@@ -36,6 +36,7 @@ public sealed class RestoreService
 
     public async Task<InstallResult> RestoreOriginalFilesAsync(
         FiveMLocation location,
+        IProgress<RestoreProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         // Restore is not package specific; the value only rides along in the result.
@@ -102,7 +103,9 @@ public sealed class RestoreService
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
 
-            await _backup.CreateBackupAsync(location, sessionPaths, BackupKind.Session, cancellationToken)
+            await _backup.CreateBackupAsync(
+                    location, sessionPaths, BackupKind.Session, cancellationToken,
+                    Phase(progress, RestoreStage.Snapshot, 0, 45))
                 .ConfigureAwait(false);
 
             _log.Info("Restore starting from the original pre-BMTB backup.");
@@ -115,18 +118,21 @@ public sealed class RestoreService
                         manifest,
                         payloadHashCandidates,
                         treatPayloadBackedUpFilesAsInstallerOwned: true,
-                        cancellationToken)
+                        cancellationToken,
+                        Phase(progress, RestoreStage.Originals, 45, 80))
                     .ConfigureAwait(false);
 
                 changed += await RemoveRemainingPayloadFilesAsync(
                         location,
                         installManifest,
                         payloadHashes,
+                        Phase(progress, RestoreStage.Cleanup, 80, 98),
                         cancellationToken)
                     .ConfigureAwait(false);
 
                 RemoveInstallManifest(location);
                 _backup.CompleteSession(location);
+                progress?.Report(new RestoreProgress(RestoreStage.Finish, 100));
 
                 _log.Info($"Previous {location.ProductLabel} files restored successfully ({changed} change(s)).");
             }
@@ -151,6 +157,25 @@ public sealed class RestoreService
             return new InstallResult(false, InstallOperation.Restore, package,
                 "Your previous files could not be fully restored.", ex.ToString(), false);
         }
+    }
+
+    /// Maps a 0-1 fraction from one restore phase onto its slice of the overall bar.
+    private static IProgress<double>? Phase(
+        IProgress<RestoreProgress>? progress, RestoreStage stage, double from, double to)
+    {
+        if (progress is null)
+        {
+            return null;
+        }
+
+        progress.Report(new RestoreProgress(stage, from));
+        return new PhaseProgress(fraction =>
+            progress.Report(new RestoreProgress(stage, from + (to - from) * Math.Clamp(fraction, 0, 1))));
+    }
+
+    private sealed class PhaseProgress(Action<double> report) : IProgress<double>
+    {
+        public void Report(double value) => report(value);
     }
 
     private async Task<bool> TryRollbackAsync(FiveMLocation location)
@@ -235,6 +260,7 @@ public sealed class RestoreService
         FiveMLocation location,
         InstallManifest? installManifest,
         IReadOnlyDictionary<string, string> payloadHashes,
+        IProgress<double>? progress,
         CancellationToken cancellationToken)
     {
         var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -255,10 +281,12 @@ public sealed class RestoreService
         }
 
         var removed = 0;
+        var checkedCount = 0;
 
         foreach (var relativePath in paths)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            progress?.Report(checkedCount++ / (double)Math.Max(1, paths.Count));
 
             if (!payloadHashes.TryGetValue(relativePath, out var expectedHash))
             {

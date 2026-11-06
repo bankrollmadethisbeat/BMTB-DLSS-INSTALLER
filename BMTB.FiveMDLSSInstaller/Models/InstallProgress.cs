@@ -55,6 +55,43 @@ public static class InstallStageInfo
 
 public sealed record InstallProgress(InstallStage Stage, double Percent);
 
+public enum RestoreStage
+{
+    Snapshot,
+    Originals,
+    Cleanup,
+    Finish
+}
+
+public static class RestoreStageInfo
+{
+    public static string Label(this RestoreStage stage) => stage switch
+    {
+        RestoreStage.Snapshot => "Safety snapshot",
+        RestoreStage.Originals => "Original files",
+        RestoreStage.Cleanup => "Removing BMTB files",
+        _ => "Finished"
+    };
+
+    public static string Message(this RestoreStage stage) => stage switch
+    {
+        RestoreStage.Snapshot => "Saving a safety snapshot of the current files...",
+        RestoreStage.Originals => "Putting your original files back...",
+        RestoreStage.Cleanup => "Removing files BMTB added...",
+        _ => "Finishing restore..."
+    };
+
+    public static readonly RestoreStage[] Ordered =
+    {
+        RestoreStage.Snapshot,
+        RestoreStage.Originals,
+        RestoreStage.Cleanup,
+        RestoreStage.Finish
+    };
+}
+
+public sealed record RestoreProgress(RestoreStage Stage, double Percent);
+
 public enum InstallOperation
 {
     Install,

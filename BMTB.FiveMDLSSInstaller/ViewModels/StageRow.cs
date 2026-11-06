@@ -3,16 +3,17 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace BMTB.FiveMDLSSInstaller.ViewModels;
 
-/// One line of the install progress checklist.
+/// One line of the checklist on the progress screen.
 public sealed partial class StageRow : ObservableObject
 {
-    public StageRow(InstallStage stage)
+    public StageRow(string label)
     {
-        Stage = stage;
-        Label = stage.Label();
+        Label = label;
     }
 
-    public InstallStage Stage { get; }
+    public StageRow(InstallStage stage) : this(stage.Label())
+    {
+    }
 
     public string Label { get; }
 

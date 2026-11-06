@@ -372,6 +372,30 @@ public class InstallerSafetyTests
     }
 
     [Fact]
+    public async Task RestoreReportsRealProgressThatOnlyMovesForward()
+    {
+        using var fixture = new FiveMFixture();
+        await fixture.InstallAsync();
+
+        var reports = new List<RestoreProgress>();
+        var result = await fixture.Restore.RestoreOriginalFilesAsync(
+            fixture.Location, new SyncProgress<RestoreProgress>(reports.Add));
+
+        Assert.True(result.Success, result.TechnicalDetail);
+        Assert.True(reports.Count > RestoreStageInfo.Ordered.Length);
+        Assert.Equal(reports.Select(r => r.Percent).OrderBy(p => p), reports.Select(r => r.Percent));
+        Assert.Equal(
+            RestoreStageInfo.Ordered,
+            reports.Select(r => r.Stage).Distinct());
+        Assert.Equal(new RestoreProgress(RestoreStage.Finish, 100), reports[^1]);
+    }
+
+    private sealed class SyncProgress<T>(Action<T> report) : IProgress<T>
+    {
+        public void Report(T value) => report(value);
+    }
+
+    [Fact]
     public async Task ADamagedBackupCopyStopsTheRestoreBeforeAnythingChanges()
     {
         using var fixture = new FiveMFixture();
