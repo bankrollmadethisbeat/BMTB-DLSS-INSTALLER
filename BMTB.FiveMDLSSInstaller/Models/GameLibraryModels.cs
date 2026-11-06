@@ -20,6 +20,15 @@ public sealed record GameLibraryScan(IReadOnlyList<DetectedLauncher> Launchers, 
         : "No game launchers found";
 }
 
+/// One folder that might hold a game. When <see cref="SearchOneLevelDown"/> is set and
+/// the folder itself has no game executable, each of its sub-folders is tried instead
+/// (a "Games\Some Game\Some Game\game.exe" layout).
+public sealed record GameCandidate(
+    string Launcher,
+    string Folder,
+    string? DisplayName,
+    bool SearchOneLevelDown = false);
+
 /// Where each launcher keeps its games. Tests pass fake roots; the app reads the machine.
 public sealed class GameLibraryRoots
 {
@@ -31,14 +40,29 @@ public sealed class GameLibraryRoots
 
     public string? GogGamesDirectory { get; init; }
 
-    public string? XboxGamesDirectory { get; init; }
+    /// Xbox app install folders on every drive, as listed in each drive's .GamingRoot.
+    public IReadOnlyList<string> XboxGamesDirectories { get; init; } = Array.Empty<string>();
 
     public string? RockstarGamesDirectory { get; init; }
 
     public string? EaGamesDirectory { get; init; }
 
-    public IReadOnlyList<(string Launcher, string Folder, string? DisplayName)> ExtraFolders { get; init; } =
-        Array.Empty<(string, string, string?)>();
+    /// Launcher installs read from the registry and from launcher data files.
+    public IReadOnlyList<GameCandidate> ExtraFolders { get; init; } = Array.Empty<GameCandidate>();
+
+    /// Folders where every sub-folder is one game, such as D:\Games or itch.io's apps folder.
+    public IReadOnlyList<(string Launcher, string Folder)> GameParentFolders { get; init; } =
+        Array.Empty<(string, string)>();
+
+    /// Folders such as Program Files whose sub-folders are listed only when they look like a game.
+    public IReadOnlyList<string> SearchFolders { get; init; } = Array.Empty<string>();
+
+    /// Games with no launcher: ones Windows itself recorded, and installed programs that look
+    /// like games. Scanned last, so a launcher's own entry for the same folder wins.
+    public IReadOnlyList<GameCandidate> OtherFolders { get; init; } = Array.Empty<GameCandidate>();
+
+    /// Launchers whose app is installed, whether or not any of their games are.
+    public IReadOnlyCollection<string> InstalledLaunchers { get; init; } = Array.Empty<string>();
 }
 
 public sealed class AppSettings

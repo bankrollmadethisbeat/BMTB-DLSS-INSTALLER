@@ -42,7 +42,7 @@ public static class NativeIconService
             }
         }
 
-        var icon = ExtractWithTimeout(normalized);
+        var icon = ReadXboxPackageLogo(normalized) ?? ExtractWithTimeout(normalized);
 
         lock (Sync)
         {
@@ -55,6 +55,54 @@ public static class NativeIconService
         path.Contains(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase)
         || path.Contains(@"\WinSxS\", StringComparison.OrdinalIgnoreCase)
         || path.Contains(@"\System Volume Information\", StringComparison.OrdinalIgnoreCase);
+
+    /// Xbox (Game Pass) executables usually carry no icon of their own; the tile art
+    /// lives next to the package's MicrosoftGame.config.
+    private static ImageSource? ReadXboxPackageLogo(string exePath)
+    {
+        try
+        {
+            var directory = new FileInfo(exePath).Directory;
+            for (var depth = 0; directory is not null && depth < 5; depth++, directory = directory.Parent)
+            {
+                var config = Path.Combine(directory.FullName, "MicrosoftGame.config");
+                if (!File.Exists(config))
+                {
+                    continue;
+                }
+
+                var logo = System.Xml.Linq.XDocument.Load(config)
+                    .Descendants()
+                    .FirstOrDefault(e => e.Name.LocalName == "ShellVisuals")
+                    ?.Attribute("Square150x150Logo")?.Value;
+                if (string.IsNullOrWhiteSpace(logo))
+                {
+                    return null;
+                }
+
+                var logoPath = Path.GetFullPath(Path.Combine(directory.FullName, logo));
+                if (!PathSafety.IsUnder(directory.FullName, logoPath) || !File.Exists(logoPath))
+                {
+                    return null;
+                }
+
+                var bitmap = new BitmapImage();
+                bitmap.BeginInit();
+                bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                bitmap.DecodePixelWidth = 64;
+                bitmap.UriSource = new Uri(logoPath);
+                bitmap.EndInit();
+                bitmap.Freeze();
+                return bitmap;
+            }
+        }
+        catch
+        {
+            // Fall back to the executable's own icon.
+        }
+
+        return null;
+    }
 
     private static ImageSource? ExtractWithTimeout(string path)
     {

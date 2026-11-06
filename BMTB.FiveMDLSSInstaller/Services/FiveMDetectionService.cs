@@ -29,7 +29,8 @@ public sealed class FiveMDetectionService
         "notification_helper", "steamerrorreporter", "crashreporter",
         "redist", "vc_redist.x64", "vc_redist.x86",
         "battle.net", "galaxyclient", "ubisoftconnect", "upc",
-        "eadesktop", "epicgameslauncher", "unrealeditor"
+        "eadesktop", "epicgameslauncher", "unrealeditor",
+        "gamelaunchhelper", "riotclientservices", "riotclientux", "oculusclient"
     };
 
     private readonly LoggingService _log;

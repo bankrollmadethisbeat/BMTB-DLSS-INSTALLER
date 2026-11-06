@@ -1,20 +1,34 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using BMTB.FiveMDLSSInstaller.Models;
-using Microsoft.Win32;
 
 namespace BMTB.FiveMDLSSInstaller.Services;
 
-/// Read-only scan of the launchers installed on this PC. Nothing is written and
-/// every candidate folder still has to pass FiveMDetectionService.Validate.
-public sealed class GameLibraryService
+/// Read-only scan of every game install this PC knows about: each launcher's own
+/// records, Windows' list of games it has seen, installed programs, and the usual
+/// game folders on every drive. Nothing is written and every candidate folder still
+/// has to pass FiveMDetectionService.Validate.
+public sealed partial class GameLibraryService
 {
+    public const string OtherLauncher = "Other";
+
+    /// Launchers shown in the summary line, in display order.
+    internal static readonly string[] KnownLaunchers =
+    {
+        "FiveM", "Steam", "Epic", "GOG", "Xbox", "EA App", "Ubisoft", "Battle.net", "Rockstar",
+        "Riot", "Amazon", "itch.io", "Heroic", "Legendary", "Humble", "Meta", "Wargaming", "Plarium"
+    };
+
     private static readonly string[] IgnoredFolderNames =
     {
         "Steamworks Shared", "SteamVR", "Steam Controller Configs", "EasyAntiCheat", "BattlEye",
-        "directx", "DirectXRedist", "Redist", "Support", "Launcher", "Social Club",
-        "Rockstar Games Launcher", "Epic Games Launcher", "Engine", "redistributables", "Prereqs",
-        "Battle.net", "Epic Games"
+        "directx", "DirectXRedist", "Redist", "_Redist", "_CommonRedist", "CommonRedist", "Support",
+        "Launcher", "Social Club", "Rockstar Games Launcher", "Rockstar Games Social Club",
+        "Epic Games Launcher", "Engine", "redistributables", "Prereqs", "Battle.net", "Epic Games",
+        "GameSave", "Shaders", "Riot Client", "EA app", "EA Desktop", "Origin", "Ubisoft Connect",
+        "Ubisoft Game Launcher", "GOG Galaxy", "GOG GALAXY", "Amazon Games", "Wargaming.net Game Center",
+        "Plarium Play", "PlariumPlay", "Steam", "Heroic", "itch", "Humble App", "Oculus", "Meta Quest Link",
+        "Xbox", "Xbox App"
     };
 
     private static readonly Regex SteamPathRegex =
@@ -35,11 +49,16 @@ public sealed class GameLibraryService
         _detection = detection;
     }
 
+    /// Reading the machine touches the registry and every drive, so it runs off the UI thread.
     public Task<GameLibraryScan> ScanMachineAsync(
         IProgress<string>? progress = null,
         CancellationToken cancellationToken = default,
         bool fiveMOnly = false) =>
-        ScanAsync(ReadMachineRoots(), progress, cancellationToken, fiveMOnly);
+        Task.Run(() =>
+        {
+            progress?.Report("Reading game launchers...");
+            return Scan(ReadMachineRoots(fiveMOnly), progress, cancellationToken, fiveMOnly);
+        }, cancellationToken);
 
     public Task<GameLibraryScan> ScanAsync(
         GameLibraryRoots roots,
@@ -69,6 +88,7 @@ public sealed class GameLibraryService
         cancellationToken.ThrowIfCancellationRequested();
 
         var games = new List<DiscoveredGame>();
+        var claimedFolders = new List<string>();
         var candidates = fiveMOnly
             ? EnumerateFiveMCandidate(roots, launchers)
             : EnumerateCandidates(roots, launchers);
@@ -76,20 +96,7 @@ public sealed class GameLibraryService
         foreach (var candidate in candidates)
         {
             cancellationToken.ThrowIfCancellationRequested();
-
-            if (string.IsNullOrWhiteSpace(candidate.Folder) || !Directory.Exists(candidate.Folder))
-            {
-                continue;
-            }
-
-            var location = _detection.Validate(
-                candidate.Folder, FiveMLocationSource.LauncherScan, candidate.DisplayName, candidate.Launcher);
-
-            if (location.IsValid
-                && !games.Any(existing => PathSafety.SamePath(existing.Location.AppPath, location.AppPath)))
-            {
-                games.Add(new DiscoveredGame(location.DisplayName, candidate.Launcher, location.AppPath, location));
-            }
+            TryAdd(candidate, games, claimedFolders);
         }
 
         games.Sort((left, right) =>
@@ -111,11 +118,73 @@ public sealed class GameLibraryService
         return new GameLibraryScan(launchers, games);
     }
 
+    /// Several sources usually describe the same game (Steam's folder, and Windows'
+    /// record of its bin\x64 exe). The first source to claim a folder wins, and any
+    /// folder inside or around a claimed one is the same game.
+    private void TryAdd(GameCandidate candidate, List<DiscoveredGame> games, List<string> claimedFolders)
+    {
+        if (string.IsNullOrWhiteSpace(candidate.Folder) || !Directory.Exists(candidate.Folder))
+        {
+            return;
+        }
+
+        string folder;
+        try
+        {
+            folder = PathSafety.Normalize(candidate.Folder);
+        }
+        catch
+        {
+            return;
+        }
+
+        if (claimedFolders.Any(claimed => Overlaps(claimed, folder)))
+        {
+            return;
+        }
+
+        var location = _detection.Validate(
+            folder, FiveMLocationSource.LauncherScan, candidate.DisplayName, candidate.Launcher);
+
+        if (!location.IsValid)
+        {
+            if (candidate.SearchOneLevelDown)
+            {
+                foreach (var child in SafeDirectories(folder))
+                {
+                    if (!IsIgnoredFolder(Path.GetFileName(child)))
+                    {
+                        TryAdd(candidate with { Folder = child, SearchOneLevelDown = false }, games, claimedFolders);
+                    }
+                }
+            }
+
+            return;
+        }
+
+        if (claimedFolders.Any(claimed => Overlaps(claimed, location.AppPath)))
+        {
+            return;
+        }
+
+        claimedFolders.Add(folder);
+        if (!PathSafety.SamePath(folder, location.AppPath))
+        {
+            claimedFolders.Add(location.AppPath);
+        }
+
+        games.Add(new DiscoveredGame(location.DisplayName, candidate.Launcher, location.AppPath, location));
+    }
+
+    private static bool Overlaps(string left, string right) =>
+        PathSafety.SamePath(left, right) || PathSafety.IsUnder(left, right) || PathSafety.IsUnder(right, left);
+
     public static string? ResolveLauncherExecutable(string launcherName, string? detectedPath = null)
     {
         var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
         var programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
         var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
         var parent = TryParent(detectedPath);
 
         return launcherName switch
@@ -153,6 +222,22 @@ public sealed class GameLibraryService
                 Combine(programFiles, "Rockstar Games", "Launcher", "Launcher.exe"),
                 Combine(programFilesX86, "Rockstar Games", "Launcher", "Launcher.exe")),
             "Xbox" => FirstExistingFile(Combine(programFilesX86, "Xbox App", "XboxApp.exe")),
+            "Riot" => FirstExistingFile(
+                FixedDrives().Select(drive => Combine(drive, "Riot Games", "Riot Client", "RiotClientServices.exe")).ToArray()),
+            "Amazon" => FirstExistingFile(Combine(localAppData, "Amazon Games", "App", "Amazon Games.exe")),
+            "itch.io" => FirstExistingFile(Combine(localAppData, "itch", "itch.exe")),
+            "Heroic" => FirstExistingFile(
+                Combine(localAppData, "Programs", "heroic", "Heroic.exe"),
+                Combine(programFiles, "Heroic", "Heroic.exe")),
+            "Humble" => FirstExistingFile(
+                Combine(localAppData, "Programs", "Humble App", "Humble App.exe"),
+                Combine(programFiles, "Humble App", "Humble App.exe")),
+            "Meta" => FirstExistingFile(
+                Combine(programFiles, "Oculus", "Support", "oculus-client", "OculusClient.exe")),
+            "Wargaming" => FirstExistingFile(
+                Combine(programData, "Wargaming.net", "GameCenter", "wgc.exe")),
+            "Plarium" => FirstExistingFile(
+                Combine(localAppData, "PlariumPlay", "PlariumPlay.exe")),
             _ => null
         };
     }
@@ -232,84 +317,58 @@ public sealed class GameLibraryService
         }
     }
 
-    internal static GameLibraryRoots ReadMachineRoots()
+    private static IReadOnlyList<DetectedLauncher> DetectLaunchers(GameLibraryRoots roots) =>
+        KnownLaunchers
+            .Select(name =>
+            {
+                var path = LauncherFolder(roots, name);
+                var found = DirectoryExists(path)
+                            || HasLauncher(roots, name)
+                            || roots.InstalledLaunchers.Contains(name, StringComparer.OrdinalIgnoreCase);
+                return new DetectedLauncher(name, found, path);
+            })
+            .ToArray();
+
+    private static string? LauncherFolder(GameLibraryRoots roots, string name) => name switch
     {
-        var steam = ReadRegistryString(RegistryHive.CurrentUser, @"Software\Valve\Steam", "SteamPath")
-                    ?? ReadRegistryString(RegistryHive.LocalMachine, @"SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath")
-                    ?? ReadRegistryString(RegistryHive.LocalMachine, @"SOFTWARE\Valve\Steam", "InstallPath");
-
-        var extras = new List<(string Launcher, string Folder, string? DisplayName)>();
-        extras.AddRange(ReadUbisoftInstalls());
-        extras.AddRange(ReadGogRegistryGames());
-        extras.AddRange(ReadUninstallGames("Blizzard", "Battle.net"));
-        extras.AddRange(ReadUninstallGames("Electronic Arts", "EA App"));
-
-        extras = extras
-            .Where(folder => !string.IsNullOrWhiteSpace(folder.Folder))
-            .GroupBy(folder => PathSafety.Normalize(folder.Folder), StringComparer.OrdinalIgnoreCase)
-            .Select(group => group.First())
-            .ToList();
-
-        var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-        var programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
-
-        return new GameLibraryRoots
-        {
-            SteamRoot = ExistingDirectory(steam),
-            EpicManifestsDirectory = ExistingDirectory(Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-                "Epic", "EpicGamesLauncher", "Data", "Manifests")),
-            FiveMAppPath = ExistingDirectory(AppPaths.DefaultFiveMAppPath),
-            GogGamesDirectory = FirstExisting(
-                Path.Combine(programFilesX86, "GOG Galaxy", "Games"),
-                Path.Combine(programFiles, "GOG Galaxy", "Games")),
-            XboxGamesDirectory = ExistingDirectory(@"C:\XboxGames"),
-            RockstarGamesDirectory = FirstExisting(
-                Path.Combine(programFiles, "Rockstar Games"),
-                Path.Combine(programFilesX86, "Rockstar Games")),
-            EaGamesDirectory = FirstExisting(
-                Path.Combine(programFiles, "EA Games"),
-                Path.Combine(programFilesX86, "EA Games")),
-            ExtraFolders = extras
-        };
-    }
-
-    private static IReadOnlyList<DetectedLauncher> DetectLaunchers(GameLibraryRoots roots) => new[]
-    {
-        new DetectedLauncher("FiveM", DirectoryExists(roots.FiveMAppPath), roots.FiveMAppPath),
-        new DetectedLauncher("Steam", DirectoryExists(roots.SteamRoot), roots.SteamRoot),
-        new DetectedLauncher("Epic", DirectoryExists(roots.EpicManifestsDirectory), roots.EpicManifestsDirectory),
-        new DetectedLauncher("GOG", DirectoryExists(roots.GogGamesDirectory) || HasLauncher(roots, "GOG"), roots.GogGamesDirectory),
-        new DetectedLauncher("Xbox", DirectoryExists(roots.XboxGamesDirectory), roots.XboxGamesDirectory),
-        new DetectedLauncher("EA App", DirectoryExists(roots.EaGamesDirectory) || HasLauncher(roots, "EA App"), roots.EaGamesDirectory),
-        new DetectedLauncher("Ubisoft", HasLauncher(roots, "Ubisoft"), null),
-        new DetectedLauncher("Battle.net", HasLauncher(roots, "Battle.net"), null),
-        new DetectedLauncher("Rockstar", DirectoryExists(roots.RockstarGamesDirectory), roots.RockstarGamesDirectory)
+        "FiveM" => roots.FiveMAppPath,
+        "Steam" => roots.SteamRoot,
+        "Epic" => roots.EpicManifestsDirectory,
+        "GOG" => roots.GogGamesDirectory,
+        "Xbox" => roots.XboxGamesDirectories.FirstOrDefault(DirectoryExists),
+        "EA App" => roots.EaGamesDirectory,
+        "Rockstar" => roots.RockstarGamesDirectory,
+        _ => null
     };
 
-    private static IEnumerable<(string Launcher, string Folder, string? DisplayName)> EnumerateFiveMCandidate(
+    private static IEnumerable<GameCandidate> EnumerateFiveMCandidate(
         GameLibraryRoots roots,
         IReadOnlyList<DetectedLauncher> launchers)
     {
         if (launchers.Any(l => l.Name == "FiveM" && l.Found) && !string.IsNullOrWhiteSpace(roots.FiveMAppPath))
         {
-            yield return ("FiveM", roots.FiveMAppPath!, "FiveM");
+            yield return new GameCandidate("FiveM", roots.FiveMAppPath!, "FiveM");
         }
     }
 
-    private static IEnumerable<(string Launcher, string Folder, string? DisplayName)> EnumerateCandidates(
+    /// Most specific sources first: a launcher's own record names the game best.
+    private static IEnumerable<GameCandidate> EnumerateCandidates(
         GameLibraryRoots roots,
         IReadOnlyList<DetectedLauncher> launchers) =>
         EnumerateFiveMCandidate(roots, launchers)
             .Concat(EnumerateSteam(roots.SteamRoot))
             .Concat(EnumerateEpic(roots.EpicManifestsDirectory))
             .Concat(EnumerateChildGames(roots.GogGamesDirectory, "GOG"))
-            .Concat(EnumerateXbox(roots.XboxGamesDirectory))
+            .Concat(EnumerateXbox(roots.XboxGamesDirectories))
             .Concat(EnumerateChildGames(roots.EaGamesDirectory, "EA App"))
             .Concat(EnumerateRockstar(roots.RockstarGamesDirectory))
-            .Concat(roots.ExtraFolders);
+            .Concat(roots.ExtraFolders)
+            .Concat(EnumerateSteamShortcuts(roots.SteamRoot))
+            .Concat(roots.GameParentFolders.SelectMany(parent => EnumerateChildGames(parent.Folder, parent.Launcher)))
+            .Concat(EnumerateSearchFolders(roots.SearchFolders))
+            .Concat(roots.OtherFolders);
 
-    private static IEnumerable<(string Launcher, string Folder, string? DisplayName)> EnumerateSteam(string? steamRoot)
+    private static IEnumerable<GameCandidate> EnumerateSteam(string? steamRoot)
     {
         if (string.IsNullOrWhiteSpace(steamRoot) || !Directory.Exists(steamRoot))
         {
@@ -362,23 +421,7 @@ public sealed class GameLibraryService
                 // Folder names are still usable as display names.
             }
 
-            var common = Path.Combine(steamApps, "common");
-            if (!Directory.Exists(common))
-            {
-                continue;
-            }
-
-            IEnumerable<string> folders;
-            try
-            {
-                folders = Directory.EnumerateDirectories(common).ToArray();
-            }
-            catch
-            {
-                continue;
-            }
-
-            foreach (var folder in folders)
+            foreach (var folder in SafeDirectories(Path.Combine(steamApps, "common")))
             {
                 var folderName = Path.GetFileName(folder);
                 if (IsIgnoredFolder(folderName))
@@ -387,12 +430,44 @@ public sealed class GameLibraryService
                 }
 
                 names.TryGetValue(folderName, out var displayName);
-                yield return ("Steam", folder, displayName ?? folderName);
+                yield return new GameCandidate("Steam", folder, displayName ?? folderName);
             }
         }
     }
 
-    private static IEnumerable<(string Launcher, string Folder, string? DisplayName)> EnumerateEpic(string? manifests)
+    /// Games the user added to Steam with "Add a Non-Steam Game".
+    private static IEnumerable<GameCandidate> EnumerateSteamShortcuts(string? steamRoot)
+    {
+        foreach (var user in SafeDirectories(Combine(steamRoot, "userdata")))
+        {
+            var file = Path.Combine(user, "config", "shortcuts.vdf");
+            if (!File.Exists(file))
+            {
+                continue;
+            }
+
+            IReadOnlyList<(string Name, string Exe)> shortcuts;
+            try
+            {
+                shortcuts = ParseSteamShortcuts(File.ReadAllBytes(file));
+            }
+            catch
+            {
+                continue;
+            }
+
+            foreach (var (name, exe) in shortcuts)
+            {
+                var folder = TryDirectoryOf(exe);
+                if (folder is not null)
+                {
+                    yield return new GameCandidate("Steam", folder, name);
+                }
+            }
+        }
+    }
+
+    private static IEnumerable<GameCandidate> EnumerateEpic(string? manifests)
     {
         if (string.IsNullOrWhiteSpace(manifests) || !Directory.Exists(manifests))
         {
@@ -439,46 +514,110 @@ public sealed class GameLibraryService
                 }
             }
 
-            yield return ("Epic", folder, displayName);
+            yield return new GameCandidate("Epic", folder, displayName);
         }
     }
 
-    private static IEnumerable<(string Launcher, string Folder, string? DisplayName)> EnumerateXbox(string? xboxRoot)
+    /// Xbox app and Game Pass installs. Each package's MicrosoftGame.config names the
+    /// real game executable; DLC packages have none and are skipped. Anything else
+    /// someone installed into the same folder is still listed if it looks like a game.
+    private static IEnumerable<GameCandidate> EnumerateXbox(IReadOnlyList<string> xboxRoots)
     {
-        foreach (var folder in SafeDirectories(xboxRoot))
+        foreach (var root in xboxRoots)
         {
-            if (IsIgnoredFolder(Path.GetFileName(folder)))
+            foreach (var folder in SafeDirectories(root))
             {
-                continue;
-            }
+                var name = Path.GetFileName(folder);
+                if (IsIgnoredFolder(name))
+                {
+                    continue;
+                }
 
-            var content = Path.Combine(folder, "Content");
-            yield return ("Xbox", Directory.Exists(content) ? content : folder, Path.GetFileName(folder));
+                var content = Path.Combine(folder, "Content");
+                var config = Path.Combine(content, "MicrosoftGame.config");
+
+                if (File.Exists(config))
+                {
+                    string xml;
+                    try
+                    {
+                        xml = File.ReadAllText(config);
+                    }
+                    catch
+                    {
+                        continue;
+                    }
+
+                    if (TryReadXboxGameConfig(xml, out var displayName, out var executable))
+                    {
+                        var exeFolder = TryDirectoryOf(Path.Combine(content, executable));
+                        yield return new GameCandidate("Xbox", exeFolder ?? content, displayName ?? name);
+                    }
+
+                    continue;
+                }
+
+                if (LooksLikeGame(folder))
+                {
+                    yield return new GameCandidate(OtherLauncher, folder, name, SearchOneLevelDown: true);
+                }
+            }
         }
     }
 
-    private static IEnumerable<(string Launcher, string Folder, string? DisplayName)> EnumerateRockstar(string? root)
-    {
-        foreach (var folder in SafeDirectories(root))
-        {
-            var name = Path.GetFileName(folder);
-            if (!IsIgnoredFolder(name) && !name.Equals("Launcher", StringComparison.OrdinalIgnoreCase))
-            {
-                yield return ("Rockstar", folder, name);
-            }
-        }
-    }
-
-    private static IEnumerable<(string Launcher, string Folder, string? DisplayName)> EnumerateChildGames(
-        string? root,
-        string launcher)
+    private static IEnumerable<GameCandidate> EnumerateRockstar(string? root)
     {
         foreach (var folder in SafeDirectories(root))
         {
             var name = Path.GetFileName(folder);
             if (!IsIgnoredFolder(name))
             {
-                yield return (launcher, folder, name);
+                yield return new GameCandidate("Rockstar", folder, name);
+            }
+        }
+    }
+
+    private static IEnumerable<GameCandidate> EnumerateChildGames(string? root, string launcher)
+    {
+        foreach (var folder in SafeDirectories(root))
+        {
+            var name = Path.GetFileName(folder);
+            if (!IsIgnoredFolder(name))
+            {
+                yield return new GameCandidate(launcher, folder, name, SearchOneLevelDown: true);
+            }
+        }
+    }
+
+    /// Program Files and similar hold far more than games, so a folder there is only
+    /// listed when it carries a game engine or game SDK file. A vendor folder such as
+    /// "Program Files\Rockstar Games" is searched one level down.
+    private static IEnumerable<GameCandidate> EnumerateSearchFolders(IReadOnlyList<string> searchFolders)
+    {
+        foreach (var root in searchFolders)
+        {
+            foreach (var folder in SafeDirectories(root))
+            {
+                var name = Path.GetFileName(folder);
+                if (IsIgnoredFolder(name) || IsSystemFolder(name))
+                {
+                    continue;
+                }
+
+                if (LooksLikeGame(folder))
+                {
+                    yield return new GameCandidate(OtherLauncher, folder, name);
+                    continue;
+                }
+
+                foreach (var child in SafeDirectories(folder))
+                {
+                    var childName = Path.GetFileName(child);
+                    if (!IsIgnoredFolder(childName) && LooksLikeGame(child))
+                    {
+                        yield return new GameCandidate(OtherLauncher, child, childName);
+                    }
+                }
             }
         }
     }
@@ -500,139 +639,12 @@ public sealed class GameLibraryService
         }
     }
 
-    private static IEnumerable<(string Launcher, string Folder, string? DisplayName)> ReadUbisoftInstalls()
-    {
-        var results = new List<(string, string, string?)>();
-
-        foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
-        {
-            try
-            {
-                using var baseKey = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, view);
-                using var installs = baseKey.OpenSubKey(@"SOFTWARE\WOW6432Node\Ubisoft\Launcher\Installs")
-                                     ?? baseKey.OpenSubKey(@"SOFTWARE\Ubisoft\Launcher\Installs");
-                if (installs is null)
-                {
-                    continue;
-                }
-
-                foreach (var name in installs.GetSubKeyNames())
-                {
-                    using var game = installs.OpenSubKey(name);
-                    if (game?.GetValue("InstallDir") is string folder
-                        && !string.IsNullOrWhiteSpace(folder)
-                        && Directory.Exists(folder))
-                    {
-                        results.Add(("Ubisoft", folder, Path.GetFileName(folder.TrimEnd('\\'))));
-                    }
-                }
-            }
-            catch
-            {
-                // Registry access is best effort.
-            }
-        }
-
-        return results;
-    }
-
-    private static IEnumerable<(string Launcher, string Folder, string? DisplayName)> ReadGogRegistryGames()
-    {
-        var results = new List<(string, string, string?)>();
-
-        foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
-        {
-            try
-            {
-                using var baseKey = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, view);
-                using var games = baseKey.OpenSubKey(@"SOFTWARE\WOW6432Node\GOG.com\Games")
-                                  ?? baseKey.OpenSubKey(@"SOFTWARE\GOG.com\Games");
-                if (games is null)
-                {
-                    continue;
-                }
-
-                foreach (var name in games.GetSubKeyNames())
-                {
-                    using var game = games.OpenSubKey(name);
-                    var folder = game?.GetValue("PATH") as string ?? game?.GetValue("path") as string;
-                    var display = game?.GetValue("GAMENAME") as string ?? game?.GetValue("gameName") as string;
-
-                    if (!string.IsNullOrWhiteSpace(folder) && Directory.Exists(folder))
-                    {
-                        results.Add(("GOG", folder, display));
-                    }
-                }
-            }
-            catch
-            {
-                // Registry access is best effort.
-            }
-        }
-
-        return results;
-    }
-
-    private static IEnumerable<(string Launcher, string Folder, string? DisplayName)> ReadUninstallGames(
-        string publisherContains,
-        string launcherName)
-    {
-        var results = new List<(string, string, string?)>();
-        var paths = new[]
-        {
-            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall",
-            @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"
-        };
-
-        foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
-        {
-            try
-            {
-                using var baseKey = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, view);
-
-                foreach (var path in paths)
-                {
-                    using var uninstall = baseKey.OpenSubKey(path);
-                    if (uninstall is null)
-                    {
-                        continue;
-                    }
-
-                    foreach (var name in uninstall.GetSubKeyNames())
-                    {
-                        using var key = uninstall.OpenSubKey(name);
-                        var publisher = key?.GetValue("Publisher") as string ?? string.Empty;
-                        if (key is null
-                            || publisher.IndexOf(publisherContains, StringComparison.OrdinalIgnoreCase) < 0)
-                        {
-                            continue;
-                        }
-
-                        var folder = key.GetValue("InstallLocation") as string;
-                        var display = key.GetValue("DisplayName") as string;
-
-                        if (!string.IsNullOrWhiteSpace(folder)
-                            && Directory.Exists(folder)
-                            && !IsIgnoredFolder(display ?? folder))
-                        {
-                            results.Add((launcherName, folder, display));
-                        }
-                    }
-                }
-            }
-            catch
-            {
-                // Registry access is best effort.
-            }
-        }
-
-        return results;
-    }
-
     private static bool HasLauncher(GameLibraryRoots roots, string name) =>
-        roots.ExtraFolders.Any(folder => folder.Launcher.Equals(name, StringComparison.OrdinalIgnoreCase));
+        roots.ExtraFolders.Any(folder => folder.Launcher.Equals(name, StringComparison.OrdinalIgnoreCase))
+        || roots.GameParentFolders.Any(folder =>
+            folder.Launcher.Equals(name, StringComparison.OrdinalIgnoreCase) && DirectoryExists(folder.Folder));
 
-    private static bool IsIgnoredFolder(string name) =>
+    internal static bool IsIgnoredFolder(string name) =>
         IgnoredFolderNames.Any(ignored => name.Equals(ignored, StringComparison.OrdinalIgnoreCase))
         || name.StartsWith("Proton", StringComparison.OrdinalIgnoreCase)
         || name.StartsWith("Steam Linux", StringComparison.OrdinalIgnoreCase)
@@ -666,7 +678,7 @@ public sealed class GameLibraryService
         }
     }
 
-    private static string? FirstExisting(params string[] paths) =>
+    private static string? FirstExisting(params string?[] paths) =>
         paths.Select(ExistingDirectory).FirstOrDefault(path => path is not null);
 
     private static string? FirstExistingFile(params string?[] paths)
@@ -728,22 +740,40 @@ public sealed class GameLibraryService
         }
     }
 
-    private static bool DirectoryExists(string? path) =>
-        !string.IsNullOrWhiteSpace(path) && Directory.Exists(path);
-
-    private static string UnescapeVdf(string value) => value.Replace(@"\\", @"\");
-
-    private static string? ReadRegistryString(RegistryHive hive, string keyPath, string valueName)
+    /// The folder of an executable path that may be quoted or carry arguments.
+    private static string? TryDirectoryOf(string? exePath)
     {
+        if (string.IsNullOrWhiteSpace(exePath))
+        {
+            return null;
+        }
+
+        var path = exePath.Trim();
+        if (path.StartsWith('"'))
+        {
+            var end = path.IndexOf('"', 1);
+            path = end > 1 ? path[1..end] : path.Trim('"');
+        }
+
+        var comma = path.LastIndexOf(',');
+        if (comma > 0 && !File.Exists(path))
+        {
+            path = path[..comma];
+        }
+
         try
         {
-            using var baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);
-            using var key = baseKey.OpenSubKey(keyPath);
-            return key?.GetValue(valueName) is string value && !string.IsNullOrWhiteSpace(value) ? value : null;
+            path = path.Replace('/', Path.DirectorySeparatorChar);
+            return File.Exists(path) ? Path.GetDirectoryName(Path.GetFullPath(path)) : null;
         }
         catch
         {
             return null;
         }
     }
+
+    private static bool DirectoryExists(string? path) =>
+        !string.IsNullOrWhiteSpace(path) && Directory.Exists(path);
+
+    private static string UnescapeVdf(string value) => value.Replace(@"\\", @"\");
 }
