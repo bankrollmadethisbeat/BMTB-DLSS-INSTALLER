@@ -70,14 +70,13 @@ public class EmbeddedPayloadTests
     }
 
     [Fact]
-    public async Task EmbeddedFileContentsMatchTheRecordedHashes()
+    public async Task EveryEmbeddedFileDecompressesToItsRecordedHash()
     {
         var hash = new HashService();
 
-        // Small files only: this asserts the resource names and manifest line up
-        // without re-hashing 470 MB on every test run.
         var entries = _payload.GetEntries(DlssPackageType.Rtx50)
-            .Where(e => e.Length < 5 * 1024 * 1024)
+            .Concat(_payload.GetEntries(DlssPackageType.Rtx20_30_40))
+            .DistinctBy(e => e.ResourceName)
             .ToArray();
 
         Assert.NotEmpty(entries);
@@ -88,6 +87,7 @@ public class EmbeddedPayloadTests
             var actual = await hash.ComputeHashAsync(stream);
 
             Assert.Equal(entry.Sha256, actual);
+            Assert.Equal(entry.Length, stream.Position);
         }
     }
 

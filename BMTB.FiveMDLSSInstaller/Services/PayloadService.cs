@@ -1,4 +1,6 @@
-﻿using System.IO;
+﻿using System.Buffers.Binary;
+using System.IO;
+using System.IO.Compression;
 using System.Reflection;
 using System.Text.Json;
 using BMTB.FiveMDLSSInstaller.Models;
@@ -6,8 +8,8 @@ using BMTB.FiveMDLSSInstaller.Models;
 namespace BMTB.FiveMDLSSInstaller.Services;
 
 /// Reads the DLSS payload that is embedded in this executable. Nothing is ever
-/// downloaded and nothing is extracted to a temporary folder first: files stream
-/// from the assembly straight into FiveM.app\plugins.
+/// downloaded and nothing is extracted to a temporary folder first: files are
+/// decompressed as they stream from the assembly straight into FiveM.app\plugins.
 ///
 /// The lookup members are virtual so installer tests can substitute a small payload
 /// instead of copying the real ~470 MB one for every case.
@@ -109,22 +111,47 @@ public class PayloadService
         return null;
     }
 
+    /// The decompressed contents of one payload file. Length is the original size.
     public virtual Stream OpenPayloadStream(string resourceName)
     {
-        var stream = _assembly.GetManifestResourceStream(resourceName);
-        if (stream is null)
-        {
-            throw new FileNotFoundException(
-                $"The embedded payload file '{resourceName}' is missing from this build.");
-        }
+        var raw = OpenResource(resourceName);
 
-        return stream;
+        try
+        {
+            var length = ReadCompressedHeader(raw, resourceName);
+            return new KnownLengthStream(new DeflateStream(raw, CompressionMode.Decompress), length);
+        }
+        catch
+        {
+            raw.Dispose();
+            throw;
+        }
     }
 
     public long PayloadLength(string resourceName)
     {
-        using var stream = OpenPayloadStream(resourceName);
-        return stream.Length;
+        using var raw = OpenResource(resourceName);
+        return ReadCompressedHeader(raw, resourceName);
+    }
+
+    private Stream OpenResource(string resourceName) =>
+        _assembly.GetManifestResourceStream(resourceName)
+        ?? throw new FileNotFoundException(
+            $"The embedded payload file '{resourceName}' is missing from this build.");
+
+    /// Layout written by Payload.targets: "BMZ1", Int64 length, Deflate data.
+    private static long ReadCompressedHeader(Stream raw, string resourceName)
+    {
+        Span<byte> header = stackalloc byte[12];
+        raw.ReadExactly(header);
+
+        if (!header[..4].SequenceEqual("BMZ1"u8))
+        {
+            throw new InvalidDataException(
+                $"The embedded payload file '{resourceName}' is not in the expected format.");
+        }
+
+        return BinaryPrimitives.ReadInt64LittleEndian(header[4..]);
     }
 
     public long TotalPayloadBytes(DlssPackageType package) =>
@@ -245,6 +272,58 @@ public class PayloadService
             {
                 target[property.Name] = hash!;
             }
+        }
+    }
+
+    /// A forward-only read stream that reports the original file size, which
+    /// DeflateStream cannot know on its own.
+    private sealed class KnownLengthStream(Stream inner, long length) : Stream
+    {
+        private long _position;
+
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => length;
+
+        public override long Position
+        {
+            get => _position;
+            set => throw new NotSupportedException();
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) => Advance(inner.Read(buffer, offset, count));
+
+        public override int Read(Span<byte> buffer) => Advance(inner.Read(buffer));
+
+        public override async Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            Advance(await inner.ReadAsync(buffer.AsMemory(offset, count), cancellationToken).ConfigureAwait(false));
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            Advance(await inner.ReadAsync(buffer, cancellationToken).ConfigureAwait(false));
+
+        public override void Flush()
+        {
+        }
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                inner.Dispose();
+            }
+
+            base.Dispose(disposing);
+        }
+
+        private int Advance(int read)
+        {
+            _position += read;
+            return read;
         }
     }
 

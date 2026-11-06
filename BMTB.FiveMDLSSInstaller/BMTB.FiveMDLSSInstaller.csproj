@@ -36,7 +36,10 @@
     <PublishTrimmed>false</PublishTrimmed>
     <PublishReadyToRun>false</PublishReadyToRun>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <!-- Payload is embedded uncompressed so it streams straight out of the bundle. -->
+    <!--
+      Bundle compression would inflate the whole app assembly, payload included, into
+      memory at startup. The payload is compressed per file instead (Payload.targets).
+    -->
     <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
   </PropertyGroup>
@@ -59,16 +62,7 @@
     <PackageReference Include="System.Management" Version="8.0.0" />
   </ItemGroup>
 
-  <!--
-    DLSS payload. Files are embedded with stable logical names such as
-    "payload/Common/dxgi.dll" so PayloadService can stream them without
-    extracting anything to disk first.
-  -->
-  <ItemGroup>
-    <EmbeddedResource Include="Resources\Payload\**\*.*">
-      <LogicalName>payload/$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))%(Filename)%(Extension)</LogicalName>
-    </EmbeddedResource>
-  </ItemGroup>
+  <Import Project="Payload.targets" />
 
   <ItemGroup Condition="Exists('Assets\BMTB.png')">
     <Resource Include="Assets\BMTB.png" />

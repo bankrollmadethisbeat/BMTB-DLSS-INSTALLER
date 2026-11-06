@@ -1,0 +1,96 @@
+<Project>
+
+  <!--
+    DLSS payload. Each file is Deflate-compressed into obj\ at build time and embedded
+    with a stable logical name such as "payload/Common/dxgi.dll", so PayloadService
+    can stream it straight into the plugins folder without extracting anything first.
+
+    Compressed layout (read by PayloadService.OpenPayloadStream):
+      "BMZ1" | uncompressed length, Int64 little-endian | raw Deflate data
+
+    hashes.json is embedded as-is; its hashes are of the uncompressed files.
+  -->
+  <ItemGroup>
+    <PayloadSource Include="Resources\Payload\**\*.*" Exclude="Resources\Payload\hashes.json">
+      <Relative>%(RecursiveDir)%(Filename)%(Extension)</Relative>
+    </PayloadSource>
+
+    <EmbeddedResource Include="Resources\Payload\hashes.json" Condition="Exists('Resources\Payload\hashes.json')">
+      <LogicalName>payload/hashes.json</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <UsingTask TaskName="CompressPayloadFiles"
+             TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Sources ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Destinations ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.IO.Compression" />
+      <Using Namespace="System.Threading.Tasks" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        Parallel.For(0, Sources.Length, i =>
+        {
+            var source = Sources[i].ItemSpec;
+            var destination = Destinations[i].ItemSpec;
+            var temporary = destination + ".tmp";
+            Directory.CreateDirectory(Path.GetDirectoryName(destination));
+
+            using (var input = File.OpenRead(source))
+            using (var output = File.Create(temporary))
+            {
+                output.Write(new[] { (byte)'B', (byte)'M', (byte)'Z', (byte)'1' }, 0, 4);
+                var length = input.Length;
+                for (var b = 0; b < 8; b++)
+                {
+                    output.WriteByte((byte)(length >> (8 * b)));
+                }
+
+                using (var deflate = new DeflateStream(output, CompressionLevel.Optimal, true))
+                {
+                    input.CopyTo(deflate);
+                }
+            }
+
+            if (File.Exists(destination))
+            {
+                File.Delete(destination);
+            }
+
+            File.Move(temporary, destination);
+        });
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <!-- IntermediateOutputPath is only set once the SDK targets load, after this file. -->
+  <Target Name="SetPayloadOutputDir">
+    <PropertyGroup>
+      <_PayloadOutputDir>$(IntermediateOutputPath)payload\</_PayloadOutputDir>
+    </PropertyGroup>
+  </Target>
+
+  <!-- Only files that changed since the last build are recompressed. -->
+  <Target Name="CompressPayload"
+          DependsOnTargets="SetPayloadOutputDir"
+          Inputs="@(PayloadSource)"
+          Outputs="@(PayloadSource->'$(_PayloadOutputDir)%(Relative)')">
+    <Message Importance="high" Text="Compressing DLSS payload..." />
+    <CompressPayloadFiles Sources="@(PayloadSource)"
+                          Destinations="@(PayloadSource->'$(_PayloadOutputDir)%(Relative)')" />
+  </Target>
+
+  <Target Name="EmbedCompressedPayload" BeforeTargets="BeforeBuild" DependsOnTargets="CompressPayload">
+    <ItemGroup>
+      <_CompressedPayload Include="@(PayloadSource->'$(_PayloadOutputDir)%(Relative)')" />
+      <EmbeddedResource Include="@(_CompressedPayload)">
+        <LogicalName>payload/$([System.String]::Copy('%(_CompressedPayload.Relative)').Replace('\','/'))</LogicalName>
+        <WithCulture>false</WithCulture>
+      </EmbeddedResource>
+    </ItemGroup>
+  </Target>
+
+</Project>
