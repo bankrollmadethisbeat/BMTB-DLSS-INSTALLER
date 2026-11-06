@@ -96,7 +96,7 @@ public sealed partial class GameLibraryService
         foreach (var candidate in candidates)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            TryAdd(candidate, games, claimedFolders);
+            TryAdd(candidate, games, claimedFolders, roots.SteamRoot);
         }
 
         games.Sort((left, right) =>
@@ -121,7 +121,8 @@ public sealed partial class GameLibraryService
     /// Several sources usually describe the same game (Steam's folder, and Windows'
     /// record of its bin\x64 exe). The first source to claim a folder wins, and any
     /// folder inside or around a claimed one is the same game.
-    private void TryAdd(GameCandidate candidate, List<DiscoveredGame> games, List<string> claimedFolders)
+    private void TryAdd(
+        GameCandidate candidate, List<DiscoveredGame> games, List<string> claimedFolders, string? steamRoot)
     {
         if (string.IsNullOrWhiteSpace(candidate.Folder) || !Directory.Exists(candidate.Folder))
         {
@@ -154,7 +155,8 @@ public sealed partial class GameLibraryService
                 {
                     if (!IsIgnoredFolder(Path.GetFileName(child)))
                     {
-                        TryAdd(candidate with { Folder = child, SearchOneLevelDown = false }, games, claimedFolders);
+                        TryAdd(candidate with { Folder = child, SearchOneLevelDown = false }, games, claimedFolders,
+                            steamRoot);
                     }
                 }
             }
@@ -173,7 +175,10 @@ public sealed partial class GameLibraryService
             claimedFolders.Add(location.AppPath);
         }
 
-        games.Add(new DiscoveredGame(location.DisplayName, candidate.Launcher, location.AppPath, location));
+        games.Add(new DiscoveredGame(location.DisplayName, candidate.Launcher, location.AppPath, location)
+        {
+            ArtworkPath = GameArtworkService.FindBanner(steamRoot, candidate.SteamAppId, location.LauncherPath)
+        });
     }
 
     private static bool Overlaps(string left, string right) =>
@@ -397,7 +402,7 @@ public sealed partial class GameLibraryService
                 continue;
             }
 
-            var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var names = new Dictionary<string, (string Name, string AppId)>(StringComparer.OrdinalIgnoreCase);
             try
             {
                 foreach (var manifest in Directory.EnumerateFiles(steamApps, "appmanifest_*.acf"))
@@ -407,7 +412,7 @@ public sealed partial class GameLibraryService
                         var (name, installDir) = ParseSteamManifest(File.ReadAllText(manifest));
                         if (!string.IsNullOrWhiteSpace(installDir) && !string.IsNullOrWhiteSpace(name))
                         {
-                            names[installDir!] = name!;
+                            names[installDir!] = (name!, Path.GetFileNameWithoutExtension(manifest)["appmanifest_".Length..]);
                         }
                     }
                     catch
@@ -429,8 +434,9 @@ public sealed partial class GameLibraryService
                     continue;
                 }
 
-                names.TryGetValue(folderName, out var displayName);
-                yield return new GameCandidate("Steam", folder, displayName ?? folderName);
+                yield return names.TryGetValue(folderName, out var app)
+                    ? new GameCandidate("Steam", folder, app.Name, SteamAppId: app.AppId)
+                    : new GameCandidate("Steam", folder, folderName);
             }
         }
     }

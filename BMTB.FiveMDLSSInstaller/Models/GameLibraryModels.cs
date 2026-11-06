@@ -9,6 +9,10 @@ public sealed record DiscoveredGame(string DisplayName, string LauncherName, str
     public const string ManualLauncher = "Manual";
 
     public bool IsManual => LauncherName.Equals(ManualLauncher, StringComparison.OrdinalIgnoreCase);
+
+    /// Wide banner art the launcher already keeps on disk (Steam's library cache, an Xbox
+    /// package splash). Null when there is none; the library then draws one from the icon.
+    public string? ArtworkPath { get; init; }
 }
 
 public sealed record GameLibraryScan(IReadOnlyList<DetectedLauncher> Launchers, IReadOnlyList<DiscoveredGame> Games)
@@ -27,7 +31,8 @@ public sealed record GameCandidate(
     string Launcher,
     string Folder,
     string? DisplayName,
-    bool SearchOneLevelDown = false);
+    bool SearchOneLevelDown = false,
+    string? SteamAppId = null);
 
 /// Where each launcher keeps its games. Tests pass fake roots; the app reads the machine.
 public sealed class GameLibraryRoots

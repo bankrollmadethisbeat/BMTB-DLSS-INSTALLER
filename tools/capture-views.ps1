@@ -105,6 +105,9 @@ $views = [ordered]@{
     'about'          = @('About')
     'advanced'       = @('Advanced tools')
     'package-picker' = @('Change Package')
+    # Test library only: launcher filter chips.
+    'library-other'  = @('Other')
+    'library-xbox'   = @('Xbox')
 }
 
 foreach ($name in $views.Keys) {

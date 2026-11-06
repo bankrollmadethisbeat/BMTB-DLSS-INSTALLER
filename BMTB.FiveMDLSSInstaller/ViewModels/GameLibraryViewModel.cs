@@ -38,6 +38,8 @@ public sealed partial class GameLibraryViewModel : ObservableObject
         _manualGames = manualGames;
     }
 
+    private const int BannerDecodeWidth = 560;
+
     private static bool IsDebugBuild => AppConstants.IsDebugBuild;
 
     public ObservableCollection<GameOption> GameOptions { get; } = new();
@@ -433,10 +435,12 @@ public sealed partial class GameLibraryViewModel : ObservableObject
                 }
 
                 var icon = NativeIconService.Extract(option.Game.Location.LauncherPath);
+                var banner = NativeIconService.LoadImage(option.Game.ArtworkPath, BannerDecodeWidth);
                 dispatcher.InvokeAsync(() =>
                 {
                     option.LauncherIcon = launcherIcon;
                     option.Icon = icon;
+                    option.Banner = banner;
                 });
             }
 
@@ -467,6 +471,10 @@ public sealed partial class GameLibraryViewModel : ObservableObject
 
         option.HasDlssInstalled = _status.HasBmtbInstall(option.Game.Location);
         option.Icon = NativeIconService.Extract(option.Game.Location.LauncherPath);
+        option.Banner = NativeIconService.LoadImage(
+            option.Game.ArtworkPath ?? GameArtworkService.FindXboxPackageImage(
+                option.Game.Location.LauncherPath, "SplashScreenImage"),
+            BannerDecodeWidth);
 
         if (_launcherIcons.TryGetValue(option.LauncherName, out var launcherIcon))
         {
