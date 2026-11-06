@@ -43,10 +43,10 @@
                                                FontSize="11.5" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                    <Button Style="{StaticResource SecondaryButton}" Content="CHECK NOW"
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Check now"
                                             Command="{Binding Updates.CheckForUpdatesManuallyCommand}"
                                             MinHeight="32" Padding="12,6" FontSize="11.5" />
-                                    <Button Style="{StaticResource PrimaryButton}" Content="UPDATE NOW"
+                                    <Button Style="{StaticResource PrimaryButton}" Content="Update now"
                                             Command="{Binding Updates.ViewUpdateCommand}" MinHeight="32"
                                             Padding="12,6" FontSize="11.5" Margin="8,0,0,0"
                                             Visibility="{Binding Updates.UpdateAvailable,
@@ -70,7 +70,7 @@
             <Grid Grid.Row="2" Margin="0,14,0,0">
                 <TextBlock Style="{StaticResource CaptionText}" FontSize="11" VerticalAlignment="Center"
                            Text="No telemetry · No analytics · No account · Works offline" />
-                <Button Style="{StaticResource SecondaryButton}" Content="CLOSE"
+                <Button Style="{StaticResource SecondaryButton}" Content="Close"
                         Command="{Binding CloseOverlayCommand}" HorizontalAlignment="Right"
                         MinWidth="120" />
             </Grid>

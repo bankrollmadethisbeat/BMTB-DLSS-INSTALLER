@@ -21,9 +21,9 @@
                        Text="You can continue, but the wrong package usually means DLSS will not work correctly in game." />
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
-                <Button Style="{StaticResource SecondaryButton}" Content="GO BACK"
+                <Button Style="{StaticResource SecondaryButton}" Content="Go back"
                         Command="{Binding CloseOverlayCommand}" Margin="0,0,10,0" MinWidth="120" />
-                <Button Style="{StaticResource PrimaryButton}" Content="CONTINUE ANYWAY"
+                <Button Style="{StaticResource PrimaryButton}" Content="Continue anyway"
                         Command="{Binding ConfirmGpuMismatchCommand}" MinHeight="42" MinWidth="180"
                         Padding="18,10" FontSize="13" />
             </StackPanel>

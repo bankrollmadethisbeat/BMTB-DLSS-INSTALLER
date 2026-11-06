@@ -29,7 +29,6 @@ public sealed record HealthCheckItem(
     public bool Blocks => Level == StatusLevel.Error;
 
     /// Compact chip text: "FiveM ✓" on success so status is not colour-only.
-    public string ChipText => Level == StatusLevel.Success ? Label + "  ✓" : Label;
 }
 
 public sealed record HealthReport(IReadOnlyList<HealthCheckItem> Items)

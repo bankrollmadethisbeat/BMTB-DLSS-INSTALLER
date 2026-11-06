@@ -25,10 +25,10 @@
                                 <TextBlock Text="DIAGNOSTICS" Style="{StaticResource CardLabelText}"
                                            VerticalAlignment="Center" />
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <Button Style="{StaticResource SecondaryButton}" Content="RUN DIAGNOSTICS"
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Run diagnostics"
                                             Command="{Binding RunDiagnosticsCommand}" MinHeight="32"
                                             Padding="12,6" FontSize="11.5" />
-                                    <Button Style="{StaticResource SecondaryButton}" Content="COPY REPORT"
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Copy report"
                                             Command="{Binding CopyDiagnosticsCommand}" MinHeight="32"
                                             Padding="12,6" FontSize="11.5" Margin="8,0,0,0"
                                             Visibility="{Binding DiagnosticsReport,
@@ -52,10 +52,10 @@
                                 <TextBlock Text="INSTALLATION LOG" Style="{StaticResource CardLabelText}"
                                            VerticalAlignment="Center" />
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <Button Style="{StaticResource SecondaryButton}" Content="COPY LOG"
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Copy log"
                                             Command="{Binding CopyLogCommand}" MinHeight="32"
                                             Padding="12,6" FontSize="11.5" />
-                                    <Button Style="{StaticResource SecondaryButton}" Content="OPEN LOG FILE"
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Open log file"
                                             Command="{Binding OpenLogFileCommand}" MinHeight="32"
                                             Padding="12,6" FontSize="11.5" Margin="8,0,0,0" />
                                 </StackPanel>
@@ -77,16 +77,16 @@
                         <StackPanel>
                             <TextBlock Text="RECOVERY" Style="{StaticResource CardLabelText}" />
                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                <Button Style="{StaticResource SecondaryButton}" Content="OPEN INSTALL FOLDER"
+                                <Button Style="{StaticResource SecondaryButton}" Content="Open install folder"
                                         Command="{Binding OpenInstallFolderCommand}" MinHeight="34"
                                         Padding="12,6" FontSize="11.5" />
-                                <Button Style="{StaticResource SecondaryButton}" Content="REPAIR INSTALLATION"
+                                <Button Style="{StaticResource SecondaryButton}" Content="Repair installation"
                                         Command="{Binding RepairCommand}" MinHeight="34" Padding="12,6"
                                         FontSize="11.5" Margin="8,0,0,0"
                                         Visibility="{Binding CanRepair,
                                                      Converter={StaticResource BoolToVisibility}}" />
                                 <Button Style="{StaticResource DangerButton}"
-                                        Content="RESTORE ORIGINAL FILES"
+                                        Content="Restore original files"
                                         Command="{Binding ShowRestoreConfirmCommand}" MinHeight="34"
                                         Padding="12,6" FontSize="11.5" Margin="8,0,0,0"
                                         Visibility="{Binding CanRestore,
@@ -171,7 +171,7 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <Button Grid.Row="2" Style="{StaticResource SecondaryButton}" Content="CLOSE"
+            <Button Grid.Row="2" Style="{StaticResource SecondaryButton}" Content="Close"
                     Command="{Binding CloseOverlayCommand}" HorizontalAlignment="Right"
                     Margin="0,18,0,0" MinWidth="120" />
         </Grid>

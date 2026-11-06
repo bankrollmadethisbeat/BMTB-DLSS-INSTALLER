@@ -55,6 +55,21 @@
         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
     </Style>
 
-    <Style TargetType="TextBlock" BasedOn="{StaticResource BaseTextStyle}" />
+    <!-- Page title inside the content area -->
+    <Style x:Key="PageTitleText" TargetType="TextBlock" BasedOn="{StaticResource BaseTextStyle}">
+        <Setter Property="FontFamily" Value="{StaticResource AppFontDisplay}" />
+        <Setter Property="FontSize" Value="22" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- The implicit style must not set Foreground: it also applies to the TextBlocks that
+         ContentPresenter generates inside buttons, which would hide each button's own colour.
+         Text inherits TextPrimaryBrush from the window instead. -->
+    <Style TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+        <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+        <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+    </Style>
 
 </ResourceDictionary>

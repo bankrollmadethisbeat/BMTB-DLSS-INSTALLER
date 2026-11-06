@@ -10,6 +10,7 @@
         WindowStyle="None"
         ResizeMode="CanResize"
         Background="{StaticResource BackgroundBrush}"
+        Foreground="{StaticResource TextPrimaryBrush}"
         TextOptions.TextFormattingMode="Ideal"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True"
@@ -24,112 +25,138 @@
                             CornerRadius="0" UseAeroCaptionButtons="False" />
     </shell:WindowChrome.WindowChrome>
 
+    <Window.Resources>
+        <Style x:Key="StepNumber" TargetType="Border">
+            <Setter Property="Width" Value="20" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="BorderThickness" Value="1.5" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+        <Style x:Key="StepText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="StepConnector" TargetType="Border">
+            <Setter Property="Width" Value="44" />
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Margin" Value="14,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="{StaticResource BorderBrush}" />
+        </Style>
+    </Window.Resources>
+
     <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!-- Custom title bar: drag anywhere, minimize and close only -->
-            <Grid x:Name="TitleBar" Grid.Row="0" Height="38" Background="#0B0E11"
-                  MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
+            <!-- Header: brand, tools and window buttons in one draggable bar -->
+            <Border Grid.Row="0" Background="{StaticResource HeaderBrush}"
+                    BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,0,1">
+                <Grid x:Name="TitleBar" Height="58" Background="Transparent"
+                      MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
 
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="12,0,0,0"
-                            VerticalAlignment="Center">
-                    <Image x:Name="TitleLogo" Width="20" Height="20" Margin="0,0,9,0"
-                           RenderOptions.BitmapScalingMode="HighQuality" />
-                    <TextBlock Text="{Binding AppTitle}" FontSize="12"
-                               Foreground="{StaticResource TextSecondaryBrush}"
-                               VerticalAlignment="Center" />
-                </StackPanel>
-
-                <StackPanel Grid.Column="2" Orientation="Horizontal"
-                            shell:WindowChrome.IsHitTestVisibleInChrome="True">
-                    <Button Style="{StaticResource CaptionButton}" Click="Minimize_Click"
-                            ToolTip="Minimize" AutomationProperties.Name="Minimize">
-                        <Path Data="{StaticResource IconMinimize}" Fill="{Binding Foreground,
-                              RelativeSource={RelativeSource AncestorType=Button}}"
-                              Width="12" Height="12" Stretch="Uniform" />
-                    </Button>
-                    <Button Style="{StaticResource CloseCaptionButton}" Click="Close_Click"
-                            ToolTip="Close" AutomationProperties.Name="Close">
-                        <Path Data="{StaticResource IconClose}" Fill="{Binding Foreground,
-                              RelativeSource={RelativeSource AncestorType=Button}}"
-                              Width="12" Height="12" Stretch="Uniform" />
-                    </Button>
-                </StackPanel>
-            </Grid>
-
-            <!-- Brand header -->
-            <Grid Grid.Row="1" Margin="26,18,26,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-
-                <StackPanel Grid.Column="0" Orientation="Horizontal">
-                    <Image x:Name="BrandLogo" Width="46" Height="46" Margin="0,0,14,0"
-                           RenderOptions.BitmapScalingMode="HighQuality" />
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="BMTB" FontSize="15" FontWeight="Bold"
-                                   Foreground="{StaticResource TextPrimaryBrush}" />
-                        <TextBlock Text="DLSS 5 · INSTALLER" Style="{StaticResource CardLabelText}"
-                               Margin="0,1,0,0"
-                               Visibility="{Binding IsDebugBuild, Converter={StaticResource BoolToVisibility},
-                                            ConverterParameter=invert}" />
-                    <TextBlock Text="DLSS 5 · TEST LIBRARY" Style="{StaticResource CardLabelText}"
-                               Margin="0,1,0,0"
-                               Visibility="{Binding IsDebugBuild, Converter={StaticResource BoolToVisibility}}" />
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="18,0,0,0"
+                                VerticalAlignment="Center">
+                        <Image x:Name="BrandLogo" Width="32" Height="32" Margin="0,0,12,0"
+                               RenderOptions.BitmapScalingMode="HighQuality" />
+                        <StackPanel VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="BMTB DLSS 5" FontSize="14" FontWeight="SemiBold"
+                                           VerticalAlignment="Center" />
+                                <Border Style="{StaticResource WarningBadgeBorder}" Margin="9,0,0,0" Padding="7,1"
+                                        Visibility="{Binding IsDebugBuild, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="TEST BUILD" Style="{StaticResource BadgeText}" FontSize="9.5"
+                                               Foreground="{StaticResource WarningBrush}" />
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Text="FiveM installer" Style="{StaticResource CaptionText}" FontSize="11.5"
+                                       Margin="0,1,0,0"
+                                       Visibility="{Binding IsDebugBuild, Converter={StaticResource BoolToVisibility},
+                                                    ConverterParameter=invert}" />
+                            <TextBlock Text="Game library" Style="{StaticResource CaptionText}" FontSize="11.5"
+                                       Margin="0,1,0,0"
+                                       Visibility="{Binding IsDebugBuild, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
                     </StackPanel>
-                </StackPanel>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding VersionLabel}" Style="{StaticResource CaptionText}"
-                               VerticalAlignment="Center" Margin="0,0,10,0" />
-                    <Button Style="{StaticResource IconButton}" Command="{Binding ShowAdvancedCommand}"
-                            ToolTip="Advanced tools, diagnostics and log"
-                            AutomationProperties.Name="Advanced tools">
-                        <Path Data="{StaticResource IconSettings}" Width="16" Height="16" Stretch="Uniform"
-                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                    </Button>
-                    <Button Style="{StaticResource IconButton}" Command="{Binding ShowAboutCommand}"
-                            ToolTip="About this installer" AutomationProperties.Name="About">
-                        <Path Data="{StaticResource IconInfo}" Width="16" Height="16" Stretch="Uniform"
-                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                    </Button>
-                </StackPanel>
-            </Grid>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
+                                Margin="0,0,10,0" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                        <Button Style="{StaticResource IconButton}" Command="{Binding ShowAdvancedCommand}"
+                                ToolTip="Advanced tools, diagnostics and log"
+                                AutomationProperties.Name="Advanced tools">
+                            <Path Data="{StaticResource IconSettings}" Width="16" Height="16" Stretch="Uniform"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        </Button>
+                        <Button Style="{StaticResource IconButton}" Command="{Binding ShowAboutCommand}"
+                                ToolTip="About this installer" AutomationProperties.Name="About">
+                            <Path Data="{StaticResource IconInfo}" Width="16" Height="16" Stretch="Uniform"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        </Button>
 
-            <!-- Compact stepper -->
-            <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="26,16,26,6"
+                        <Border Width="1" Height="20" Margin="10,0" Background="{StaticResource BorderBrush}" />
+
+                        <Button Style="{StaticResource CaptionButton}" Click="Minimize_Click"
+                                ToolTip="Minimize" AutomationProperties.Name="Minimize">
+                            <Path Data="{StaticResource IconMinimize}" Width="11" Height="11" Stretch="Uniform"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        </Button>
+                        <Button Style="{StaticResource CloseCaptionButton}" Click="Close_Click"
+                                ToolTip="Close" AutomationProperties.Name="Close">
+                            <Path Data="{StaticResource IconClose}" Width="11" Height="11" Stretch="Uniform"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Stepper (FiveM installer only) -->
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="26,18,26,4"
                         Visibility="{Binding IsDebugBuild, Converter={StaticResource BoolToVisibility},
                                      ConverterParameter=invert}">
-                <TextBlock Text="01 DETECT" FontSize="11" FontWeight="SemiBold"
-                           Foreground="{Binding CurrentStep, Converter={StaticResource StepBrush},
-                                        ConverterParameter=1}" />
-                <Border Width="52" Height="1" Margin="12,0" VerticalAlignment="Center"
-                        Background="{StaticResource BorderBrush}" />
-                <TextBlock Text="02 INSTALL" FontSize="11" FontWeight="SemiBold"
-                           Foreground="{Binding CurrentStep, Converter={StaticResource StepBrush},
-                                        ConverterParameter=2}" />
-                <Border Width="52" Height="1" Margin="12,0" VerticalAlignment="Center"
-                        Background="{StaticResource BorderBrush}" />
-                <TextBlock Text="03 COMPLETE" FontSize="11" FontWeight="SemiBold"
-                           Foreground="{Binding CurrentStep, Converter={StaticResource StepBrush},
-                                        ConverterParameter=3}" />
+                <Border Style="{StaticResource StepNumber}"
+                        BorderBrush="{Binding CurrentStep, Converter={StaticResource StepBrush}, ConverterParameter=1}">
+                    <TextBlock Text="1" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               Foreground="{Binding CurrentStep, Converter={StaticResource StepBrush}, ConverterParameter=1}" />
+                </Border>
+                <TextBlock Text="Detect" Style="{StaticResource StepText}"
+                           Foreground="{Binding CurrentStep, Converter={StaticResource StepBrush}, ConverterParameter=1}" />
+                <Border Style="{StaticResource StepConnector}" />
+
+                <Border Style="{StaticResource StepNumber}"
+                        BorderBrush="{Binding CurrentStep, Converter={StaticResource StepBrush}, ConverterParameter=2}">
+                    <TextBlock Text="2" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               Foreground="{Binding CurrentStep, Converter={StaticResource StepBrush}, ConverterParameter=2}" />
+                </Border>
+                <TextBlock Text="Install" Style="{StaticResource StepText}"
+                           Foreground="{Binding CurrentStep, Converter={StaticResource StepBrush}, ConverterParameter=2}" />
+                <Border Style="{StaticResource StepConnector}" />
+
+                <Border Style="{StaticResource StepNumber}"
+                        BorderBrush="{Binding CurrentStep, Converter={StaticResource StepBrush}, ConverterParameter=3}">
+                    <TextBlock Text="3" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               Foreground="{Binding CurrentStep, Converter={StaticResource StepBrush}, ConverterParameter=3}" />
+                </Border>
+                <TextBlock Text="Complete" Style="{StaticResource StepText}"
+                           Foreground="{Binding CurrentStep, Converter={StaticResource StepBrush}, ConverterParameter=3}" />
             </StackPanel>
 
             <!-- Main content -->
-            <Grid Grid.Row="3">
+            <Grid Grid.Row="2">
                 <views:DashboardView>
                     <views:DashboardView.Style>
                         <Style TargetType="UserControl">
@@ -171,24 +198,36 @@
             </Grid>
 
             <!-- Footer -->
-            <Grid Grid.Row="4" Margin="26,8,26,14">
-                <TextBlock Style="{StaticResource CaptionText}" FontSize="11.5"
-                           Text="Unofficial community utility · Works offline · No telemetry · Free" />
-                <TextBlock HorizontalAlignment="Right" Style="{StaticResource CaptionText}" FontSize="11.5"
-                           Text="{Binding VersionWithBuild}" />
-            </Grid>
+            <Border Grid.Row="3" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0"
+                    Padding="26,9,26,10">
+                <Grid>
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IconShield}" Width="11" Height="11" Stretch="Uniform"
+                              Fill="{StaticResource TextDisabledBrush}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                        <TextBlock Style="{StaticResource CaptionText}" FontSize="11.5"
+                                   Foreground="{StaticResource TextDisabledBrush}" VerticalAlignment="Center"
+                                   Text="Unofficial community utility · Works offline · No telemetry · Free" />
+                    </StackPanel>
+                    <TextBlock HorizontalAlignment="Right" Style="{StaticResource CaptionText}" FontSize="11.5"
+                               Foreground="{StaticResource TextDisabledBrush}" VerticalAlignment="Center"
+                               Text="{Binding VersionWithBuild}" />
+                </Grid>
+            </Border>
 
             <!-- Toast -->
-            <Border Grid.Row="3" VerticalAlignment="Bottom" HorizontalAlignment="Center"
-                    Margin="0,0,0,16" Background="#1A2027" CornerRadius="10" Padding="16,10"
-                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+            <Border Grid.Row="2" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                    Margin="0,0,0,18" Background="#1A2027" CornerRadius="8" Padding="16,10"
+                    BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1"
                     Visibility="{Binding ToastVisible, Converter={StaticResource BoolToVisibility}}">
+                <Border.Effect>
+                    <DropShadowEffect Color="#000000" BlurRadius="20" ShadowDepth="4" Direction="270" Opacity="0.5" />
+                </Border.Effect>
                 <TextBlock Text="{Binding ToastMessage}" Style="{StaticResource CaptionText}"
                            Foreground="{StaticResource TextPrimaryBrush}" />
             </Border>
 
             <!-- Overlays -->
-            <Grid Grid.RowSpan="5" Background="{StaticResource OverlayScrimBrush}">
+            <Grid Grid.RowSpan="4" Background="{StaticResource OverlayScrimBrush}">
                 <Grid.Style>
                     <Style TargetType="Grid">
                         <Setter Property="Visibility" Value="Visible" />

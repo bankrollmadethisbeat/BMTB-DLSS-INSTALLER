@@ -44,6 +44,10 @@ public sealed partial class GameLibraryViewModel : ObservableObject
 
     public ObservableCollection<GameOption> VisibleGameOptions { get; } = new();
 
+    public ObservableCollection<LauncherFilter> LauncherFilters { get; } = new();
+
+    private string? _launcherFilter;
+
     [ObservableProperty]
     private GameOption? _selectedGame;
 
@@ -115,13 +119,16 @@ public sealed partial class GameLibraryViewModel : ObservableObject
                 ? "No matching games. Add a game folder or try another search."
                 : "No matching FiveM install. Add your FiveM.app folder or try another search.";
             MergeManualGames();
+            RebuildLauncherFilters();
             ApplyLibraryVisuals(scan.FoundLaunchers);
             RefreshVisibleGames();
             GameScanStatus = GameOptions.Count == 0
                 ? (IsDebugBuild
                     ? "No game files were found. Add a folder that contains the game executable."
                     : "FiveM was not found. Add your FiveM.app folder.")
-                : $"Found {GameOptions.Count} game{(GameOptions.Count == 1 ? "" : "s")}.";
+                : IsDebugBuild
+                    ? LibrarySummary()
+                    : $"Found {GameOptions.Count} game{(GameOptions.Count == 1 ? "" : "s")}.";
             SelectedGame = GameOptions.FirstOrDefault(option => option.IsSelected);
         }
         catch (Exception ex)
@@ -132,6 +139,7 @@ public sealed partial class GameLibraryViewModel : ObservableObject
                 : "FiveM could not be read automatically. You can still add your FiveM.app folder.";
             EmptyGamesMessage = GameScanStatus;
             MergeManualGames();
+            RebuildLauncherFilters();
             ApplyLibraryVisuals(Array.Empty<DetectedLauncher>());
             RefreshVisibleGames();
         }
@@ -213,6 +221,8 @@ public sealed partial class GameLibraryViewModel : ObservableObject
         ApplyGameVisuals(option);
         GameOptions.Insert(0, option);
         GameSearchText = string.Empty;
+        _launcherFilter = null;
+        RebuildLauncherFilters();
         RefreshVisibleGames();
         Select(option);
 
@@ -243,6 +253,7 @@ public sealed partial class GameLibraryViewModel : ObservableObject
                 _ = _shell.SelectLocationAsync(SelectedGame.Game.Location, announce: false);
             }
         }
+        RebuildLauncherFilters();
         RefreshVisibleGames();
         _shell.ShowToast($"{option.Title} was removed from the list.");
     }
@@ -277,6 +288,18 @@ public sealed partial class GameLibraryViewModel : ObservableObject
 
     partial void OnGameSearchTextChanged(string value) => RefreshVisibleGames();
 
+    [RelayCommand]
+    private void SelectLauncherFilter(LauncherFilter? filter)
+    {
+        _launcherFilter = filter?.Launcher;
+        foreach (var item in LauncherFilters)
+        {
+            item.IsSelected = item == filter;
+        }
+
+        RefreshVisibleGames();
+    }
+
     private void RefreshVisibleGames()
     {
         VisibleGameOptions.Clear();
@@ -284,6 +307,12 @@ public sealed partial class GameLibraryViewModel : ObservableObject
 
         foreach (var option in GameOptions)
         {
+            if (_launcherFilter is not null
+                && !string.Equals(option.LauncherName, _launcherFilter, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             if (query.Length == 0
                 || option.Title.Contains(query, StringComparison.OrdinalIgnoreCase)
                 || option.LauncherName.Contains(query, StringComparison.OrdinalIgnoreCase)
@@ -294,6 +323,52 @@ public sealed partial class GameLibraryViewModel : ObservableObject
         }
 
         HasVisibleGames = VisibleGameOptions.Count > 0;
+    }
+
+    private void RebuildLauncherFilters()
+    {
+        LauncherFilters.Clear();
+        if (!IsDebugBuild || GameOptions.Count == 0)
+        {
+            _launcherFilter = null;
+            return;
+        }
+
+        LauncherFilters.Add(new LauncherFilter(null, GameOptions.Count));
+        foreach (var group in GameOptions
+                     .GroupBy(option => option.LauncherName, StringComparer.OrdinalIgnoreCase)
+                     .OrderByDescending(group => group.Count())
+                     .ThenBy(group => group.Key, StringComparer.OrdinalIgnoreCase))
+        {
+            LauncherFilters.Add(new LauncherFilter(group.Key, group.Count())
+            {
+                Icon = _launcherIcons.GetValueOrDefault(group.Key)
+            });
+        }
+
+        var active = LauncherFilters.FirstOrDefault(filter =>
+            string.Equals(filter.Launcher, _launcherFilter, StringComparison.OrdinalIgnoreCase)) ?? LauncherFilters[0];
+        _launcherFilter = active.Launcher;
+        active.IsSelected = true;
+
+        if (!IsScanningGames)
+        {
+            GameScanStatus = LibrarySummary();
+        }
+    }
+
+    private string LibrarySummary()
+    {
+        var games = GameOptions.Count;
+        var launchers = GameOptions
+            .Select(option => option.LauncherName)
+            .Where(name => !string.Equals(name, GameLibraryService.OtherLauncher, StringComparison.OrdinalIgnoreCase)
+                           && !string.Equals(name, DiscoveredGame.ManualLauncher, StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Count();
+
+        var text = $"{games} game{(games == 1 ? "" : "s")}";
+        return launchers == 0 ? text : $"{text} across {launchers} launcher{(launchers == 1 ? "" : "s")}";
     }
 
     private void MergeManualGames()
@@ -370,6 +445,14 @@ public sealed partial class GameLibraryViewModel : ObservableObject
                 foreach (var pair in map)
                 {
                     _launcherIcons[pair.Key] = pair.Value;
+                }
+
+                foreach (var filter in LauncherFilters)
+                {
+                    if (filter.Launcher is not null && map.TryGetValue(filter.Launcher, out var icon))
+                    {
+                        filter.Icon = icon;
+                    }
                 }
             });
         });

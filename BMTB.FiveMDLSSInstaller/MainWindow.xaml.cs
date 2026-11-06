@@ -12,13 +12,11 @@ public partial class MainWindow : Window
         // Text branding is used when the artwork is not present.
         if (Branding.Logo is not null)
         {
-            TitleLogo.Source = Branding.Logo;
             BrandLogo.Source = Branding.Logo;
             Icon = Branding.Logo;
         }
         else
         {
-            TitleLogo.Visibility = Visibility.Collapsed;
             BrandLogo.Visibility = Visibility.Collapsed;
         }
 

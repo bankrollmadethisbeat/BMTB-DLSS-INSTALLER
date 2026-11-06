@@ -25,12 +25,12 @@
             </Border>
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
-                <Button Style="{StaticResource GhostButton}" Content="SHOW DETAILS"
+                <Button Style="{StaticResource GhostButton}" Content="Show details"
                         Command="{Binding ToggleErrorDetailsCommand}" Margin="0,0,10,0"
                         Visibility="{Binding ErrorDetails, Converter={StaticResource StringToVisibility}}" />
-                <Button Style="{StaticResource SecondaryButton}" Content="CLOSE"
+                <Button Style="{StaticResource SecondaryButton}" Content="Close"
                         Command="{Binding CloseOverlayCommand}" Margin="0,0,10,0" MinWidth="110" />
-                <Button Style="{StaticResource PrimaryButton}" Content="TRY AGAIN"
+                <Button Style="{StaticResource PrimaryButton}" Content="Try again"
                         Command="{Binding PrimaryActionCommand}" MinHeight="42" MinWidth="150"
                         Padding="18,10" FontSize="13" />
             </StackPanel>

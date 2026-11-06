@@ -138,13 +138,11 @@ public class DashboardActionTests
     }
 
     [Fact]
-    public void HealthChipsIncludeACheckOnSuccess()
+    public void OnlyFailedHealthChecksBlockTheInstall()
     {
         var ok = new HealthCheckItem(HealthCheckKind.FiveM, "FiveM", "Installation found", StatusLevel.Success);
         var bad = new HealthCheckItem(HealthCheckKind.FiveM, "FiveM", "Not found", StatusLevel.Error);
 
-        Assert.Equal("FiveM  ✓", ok.ChipText);
-        Assert.Equal("FiveM", bad.ChipText);
         Assert.True(bad.Blocks);
         Assert.False(ok.Blocks);
     }

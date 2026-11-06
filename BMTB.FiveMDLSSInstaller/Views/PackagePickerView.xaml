@@ -45,7 +45,7 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <Button Style="{StaticResource SecondaryButton}" Content="CLOSE"
+            <Button Style="{StaticResource SecondaryButton}" Content="Close"
                     Command="{Binding CloseOverlayCommand}" HorizontalAlignment="Right" Margin="0,6,0,0" />
         </StackPanel>
     </Border>

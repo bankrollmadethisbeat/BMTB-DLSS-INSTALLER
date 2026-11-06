@@ -20,6 +20,7 @@
             <local:NullToVisibilityConverter x:Key="NullToVisibility" />
             <local:EqualsToVisibilityConverter x:Key="EqualsToVisibility" />
             <local:EqualsToBoolConverter x:Key="EqualsToBool" />
+            <local:WidthToColumnsConverter x:Key="WidthToColumns" />
             <local:StatusLevelToBrushConverter x:Key="StatusBrush" />
             <local:StatusLevelToIconConverter x:Key="StatusIcon" />
             <local:StepStateToBrushConverter x:Key="StepBrush" />

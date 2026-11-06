@@ -5,16 +5,18 @@
 [CmdletBinding()]
 param(
     [string]$OutDir = "$env:TEMP\bmtb-views",
-    [string[]]$Only
+    [string[]]$Only,
+    [ValidateSet('Debug', 'Release')]
+    [string]$Configuration = 'Debug'
 )
 
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
-$exe = Join-Path $root 'BMTB.FiveMDLSSInstaller\bin\Debug\net8.0-windows\win-x64\BMTB_FiveM_DLSS5_Installer.exe'
+$exe = Join-Path $root "BMTB.FiveMDLSSInstaller\bin\$Configuration\net8.0-windows\win-x64\BMTB_FiveM_DLSS5_Installer.exe"
 
 if (-not (Test-Path $exe)) {
-    throw "Debug build not found. Run: dotnet build BMTB.FiveMDLSSInstaller -c Debug"
+    throw "$Configuration build not found. Run: dotnet build BMTB.FiveMDLSSInstaller\BMTB.FiveMDLSSInstaller.csproj -c $Configuration"
 }
 
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null

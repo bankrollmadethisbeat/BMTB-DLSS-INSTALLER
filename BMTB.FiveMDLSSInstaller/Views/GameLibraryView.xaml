@@ -3,8 +3,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:BMTB.FiveMDLSSInstaller.ViewModels">
 
-    <Grid Margin="26,2,26,8">
+    <Grid Margin="26,16,26,14">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -12,8 +13,8 @@
         </Grid.RowDefinitions>
 
         <!-- Update banner -->
-        <Border Grid.Row="0" Style="{StaticResource SubCardStyle}" Margin="0,0,0,12" Padding="12,8"
-                Background="#FF101711" BorderBrush="#FF2F4A0B"
+        <Border Grid.Row="0" Style="{StaticResource SubCardStyle}" Margin="0,0,0,14" Padding="12,8"
+                Background="{StaticResource AccentSoftBrush}" BorderBrush="{StaticResource AccentBorderBrush}"
                 Visibility="{Binding Updates.UpdateAvailable, Converter={StaticResource BoolToVisibility}}">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -29,8 +30,8 @@
                     <Run FontWeight="SemiBold" Text="{Binding Updates.UpdateVersionText, Mode=OneWay}" />
                     <Run Text="is available" />
                 </TextBlock>
-                <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="VIEW UPDATE"
-                        MinHeight="28" Padding="12,4" FontSize="11" Command="{Binding Updates.ViewUpdateCommand}" />
+                <Button Grid.Column="2" Style="{StaticResource ToolbarButton}" Content="View update"
+                        MinHeight="28" Command="{Binding Updates.ViewUpdateCommand}" />
             </Grid>
         </Border>
 
@@ -38,144 +39,183 @@
         <Grid Grid.Row="1" Margin="0,0,0,14">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="280" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
-                <TextBlock Text="LIBRARY" Style="{StaticResource CardLabelText}" />
-                <TextBlock Style="{StaticResource CaptionText}" Margin="0,5,0,0" TextWrapping="Wrap"
+                <TextBlock Text="Game library" Style="{StaticResource PageTitleText}" />
+                <TextBlock Style="{StaticResource CaptionText}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"
                            Text="{Binding Games.GameScanStatus}" />
             </StackPanel>
 
-            <Grid Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
-                <TextBox MinHeight="36" FontSize="13" ToolTip="Filter by game, launcher, or executable name"
-                         Text="{Binding Games.GameSearchText, UpdateSourceTrigger=PropertyChanged}" />
-                <TextBlock Text="Search games" Style="{StaticResource CaptionText}" Margin="14,0,0,0"
-                           VerticalAlignment="Center" IsHitTestVisible="False"
-                           Visibility="{Binding Games.GameSearchText, Converter={StaticResource StringToVisibility},
-                                        ConverterParameter=invert}" />
-            </Grid>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Grid Width="260" Margin="0,0,8,0">
+                    <TextBox MinHeight="34" FontSize="12.5" Padding="32,0,10,0" VerticalContentAlignment="Center"
+                             ToolTip="Filter by game, launcher, or executable name"
+                             AutomationProperties.Name="Search games"
+                             Text="{Binding Games.GameSearchText, UpdateSourceTrigger=PropertyChanged}" />
+                    <Path Data="{StaticResource IconSearch}" Width="13" Height="13" Stretch="Uniform"
+                          Fill="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Left"
+                          VerticalAlignment="Center" Margin="12,0,0,0" IsHitTestVisible="False" />
+                    <TextBlock Text="Search games" Style="{StaticResource CaptionText}" Margin="33,0,0,0"
+                               VerticalAlignment="Center" IsHitTestVisible="False"
+                               Visibility="{Binding Games.GameSearchText, Converter={StaticResource StringToVisibility},
+                                            ConverterParameter=invert}" />
+                </Grid>
 
-            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button Style="{StaticResource SecondaryButton}" Content="ADD GAME" MinWidth="116" MinHeight="36"
-                        FontSize="12" Padding="14,6" Margin="0,0,8,0" Command="{Binding Games.AddGameCommand}"
-                        IsEnabled="{Binding Games.IsScanningGames, Converter={StaticResource InverseBool}}" />
-                <Button Style="{StaticResource SecondaryButton}" Content="REFRESH" MinWidth="104" MinHeight="36"
-                        FontSize="12" Padding="14,6" Command="{Binding Games.RefreshGamesCommand}"
-                        IsEnabled="{Binding Games.IsScanningGames, Converter={StaticResource InverseBool}}" />
+                <Button Style="{StaticResource ToolbarButton}" Margin="0,0,8,0" Command="{Binding Games.AddGameCommand}"
+                        AutomationProperties.Name="Add game" ToolTip="{Binding Games.AddGameToolTip}"
+                        IsEnabled="{Binding Games.IsScanningGames, Converter={StaticResource InverseBool}}">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IconPlus}" Width="11" Height="11" Stretch="Uniform"
+                              Margin="0,0,7,0" VerticalAlignment="Center"
+                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        <TextBlock Text="Add game" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource ToolbarIconButton}" Command="{Binding Games.RefreshGamesCommand}"
+                        ToolTip="Scan again" AutomationProperties.Name="Refresh"
+                        IsEnabled="{Binding Games.IsScanningGames, Converter={StaticResource InverseBool}}">
+                    <Path Data="{StaticResource IconRefresh}" Width="13" Height="13" Stretch="Uniform"
+                          Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                </Button>
             </StackPanel>
         </Grid>
 
-        <!-- Game tiles -->
-        <Grid Grid.Row="2">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,4,0">
-                <ItemsControl ItemsSource="{Binding Games.VisibleGameOptions}">
+        <!-- Launcher filters -->
+        <ItemsControl Grid.Row="2" ItemsSource="{Binding Games.LauncherFilters}" Margin="0,0,0,10" Focusable="False">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:LauncherFilter}">
+                    <Button Margin="0,0,6,6" CommandParameter="{Binding}"
+                            Command="{Binding DataContext.Games.SelectLauncherFilterCommand,
+                                      RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                            AutomationProperties.Name="{Binding Label}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource ChipButton}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                        <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
+                                        <Setter Property="BorderBrush" Value="{StaticResource AccentBorderBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel Orientation="Horizontal">
+                            <Image Source="{Binding Icon}" Width="14" Height="14" Margin="0,0,7,0"
+                                   RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center"
+                                   Visibility="{Binding HasIcon, Converter={StaticResource BoolToVisibility}}" />
+                            <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Count}" Margin="7,0,0,0" VerticalAlignment="Center"
+                                       FontSize="11" Foreground="{StaticResource TextDisabledBrush}" />
+                        </StackPanel>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Game cards -->
+        <Grid Grid.Row="3">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,-14,0">
+                <ItemsControl x:Name="GameGrid" ItemsSource="{Binding Games.VisibleGameOptions}" Margin="-5,-5,9,0"
+                              Focusable="False">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <WrapPanel Orientation="Horizontal" />
+                            <UniformGrid VerticalAlignment="Top"
+                                         Columns="{Binding ActualWidth, ElementName=GameGrid,
+                                                   Converter={StaticResource WidthToColumns}, ConverterParameter=250}" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:GameOption}">
-                            <Grid Width="176" Height="214" Margin="0,0,12,12">
+                            <Grid Height="74" Margin="5">
                                 <Button Command="{Binding DataContext.Games.SelectGameCommand,
                                                   RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                        CommandParameter="{Binding}" ToolTip="{Binding PathDisplay}">
+                                        CommandParameter="{Binding}" ToolTip="{Binding PathDisplay}"
+                                        AutomationProperties.Name="{Binding Title}">
                                     <Button.Style>
-                                        <Style TargetType="Button" BasedOn="{StaticResource GameTileButtonStyle}">
+                                        <Style TargetType="Button" BasedOn="{StaticResource GameCardButtonStyle}">
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
                                                     <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
-                                                    <Setter Property="Background" Value="#FF141A0F" />
+                                                    <Setter Property="Background" Value="#FF131A0D" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </Button.Style>
 
-                                    <Grid>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="32" />
-                                            <RowDefinition Height="*" />
-                                            <RowDefinition Height="58" />
-                                        </Grid.RowDefinitions>
+                                    <Grid Margin="12,0,12,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
 
-                                        <Grid Grid.Row="0" Margin="10,8,10,0">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="22" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="22" />
-                                                <ColumnDefinition Width="8" />
-                                                <ColumnDefinition Width="22" />
-                                            </Grid.ColumnDefinitions>
-
-                                            <Border Grid.Column="0" Width="22" Height="22" CornerRadius="11"
-                                                    Background="#FF1A2A0A" ToolTip="DLSS files are already installed"
-                                                    Visibility="{Binding HasDlssInstalled,
-                                                                 Converter={StaticResource BoolToVisibility}}">
-                                                <Path Data="{StaticResource IconCheck}" Width="11" Height="11"
-                                                      Stretch="Uniform" Fill="{StaticResource AccentBrush}"
-                                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                            </Border>
-
-                                            <!-- Space held for the remove button that overlays the tile. -->
-                                            <Border Grid.Column="2" Width="22" Height="22" />
-
-                                            <Border Grid.Column="4" Width="22" Height="22" CornerRadius="6"
-                                                    Background="#FF0C1014" BorderBrush="#FF2A313A"
-                                                    BorderThickness="1" ClipToBounds="True"
-                                                    ToolTip="{Binding LauncherName}">
-                                                <Border.Clip>
-                                                    <RectangleGeometry RadiusX="6" RadiusY="6" Rect="0,0,22,22" />
-                                                </Border.Clip>
-                                                <Grid>
-                                                    <Image Stretch="Uniform" Width="14" Height="14" Margin="4"
-                                                           RenderOptions.BitmapScalingMode="HighQuality"
-                                                           Source="{Binding LauncherIcon}"
-                                                           Visibility="{Binding HasLauncherIcon,
-                                                                        Converter={StaticResource BoolToVisibility}}" />
-                                                    <TextBlock FontSize="10" FontWeight="SemiBold"
-                                                               Foreground="{StaticResource TextSecondaryBrush}"
-                                                               HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                               Text="{Binding LauncherInitial}"
-                                                               Visibility="{Binding HasLauncherIcon,
-                                                                            Converter={StaticResource BoolToVisibility},
-                                                                            ConverterParameter=invert}" />
-                                                </Grid>
-                                            </Border>
-                                        </Grid>
-
-                                        <Border Grid.Row="1" Width="88" Height="88" CornerRadius="20"
-                                                Background="#FF0B0E12" BorderBrush="#FF1E242C" BorderThickness="1"
-                                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Border Grid.Column="0" Style="{StaticResource IconWellStyle}" Width="48"
+                                                Height="48" CornerRadius="10" VerticalAlignment="Center">
                                             <Border.Clip>
-                                                <RectangleGeometry RadiusX="20" RadiusY="20" Rect="0,0,88,88" />
+                                                <RectangleGeometry RadiusX="10" RadiusY="10" Rect="0,0,48,48" />
                                             </Border.Clip>
-                                            <Image Stretch="Uniform" Width="64" Height="64" Margin="12"
+                                            <Image Stretch="Uniform" Width="36" Height="36"
                                                    RenderOptions.BitmapScalingMode="HighQuality"
                                                    Source="{Binding DisplayIcon}" />
                                         </Border>
 
-                                        <StackPanel Grid.Row="2" Margin="12,0,12,10" VerticalAlignment="Top">
-                                            <TextBlock Style="{StaticResource BodyStrongText}" FontSize="13"
-                                                       TextAlignment="Center" TextWrapping="Wrap"
-                                                       TextTrimming="CharacterEllipsis" MaxHeight="36" LineHeight="17"
-                                                       LineStackingStrategy="BlockLineHeight" Text="{Binding Title}" />
-                                            <TextBlock Style="{StaticResource CaptionText}" FontSize="11"
-                                                       TextAlignment="Center" Margin="0,4,0,0"
-                                                       TextTrimming="CharacterEllipsis" Text="{Binding LauncherName}" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,8,0">
+                                            <TextBlock FontSize="13.5" FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                <Grid Width="14" Height="14" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                    <Image Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
+                                                           Source="{Binding LauncherIcon}"
+                                                           Visibility="{Binding HasLauncherIcon,
+                                                                        Converter={StaticResource BoolToVisibility}}" />
+                                                    <Border CornerRadius="4" Background="{StaticResource SurfaceHoverBrush}"
+                                                            Visibility="{Binding HasLauncherIcon,
+                                                                         Converter={StaticResource BoolToVisibility},
+                                                                         ConverterParameter=invert}">
+                                                        <TextBlock FontSize="8.5" FontWeight="Bold"
+                                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                   Text="{Binding LauncherInitial}" />
+                                                    </Border>
+                                                </Grid>
+                                                <TextBlock Style="{StaticResource CaptionText}" FontSize="11.5"
+                                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                           Text="{Binding LauncherName}" />
+                                            </StackPanel>
                                         </StackPanel>
+
+                                        <Border Grid.Column="2" Style="{StaticResource AccentBadgeBorder}" Padding="7,2"
+                                                VerticalAlignment="Center" ToolTip="DLSS files are installed in this game"
+                                                Visibility="{Binding HasDlssInstalled,
+                                                             Converter={StaticResource BoolToVisibility}}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Path Data="{StaticResource IconCheck}" Width="9" Height="9"
+                                                      Stretch="Uniform" Fill="{StaticResource AccentBrush}"
+                                                      VerticalAlignment="Center" Margin="0,0,4,0" />
+                                                <TextBlock Text="DLSS" Style="{StaticResource BadgeText}" FontSize="9.5"
+                                                           Foreground="{StaticResource AccentBrush}" />
+                                            </StackPanel>
+                                        </Border>
                                     </Grid>
                                 </Button>
 
-                                <Button Width="22" Height="22" Padding="0" MinHeight="22"
-                                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,40,0"
+                                <Button Width="22" Height="22" Padding="0" MinHeight="22" MinWidth="22"
+                                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0"
                                         Style="{StaticResource IconButton}" ToolTip="Remove from library"
+                                        AutomationProperties.Name="Remove from library"
                                         Visibility="{Binding IsManual, Converter={StaticResource BoolToVisibility}}"
                                         Command="{Binding DataContext.Games.RemoveManualGameCommand,
                                                   RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                         CommandParameter="{Binding}">
-                                    <Path Data="{StaticResource IconClose}" Width="9" Height="9" Stretch="Uniform"
+                                    <Path Data="{StaticResource IconClose}" Width="8" Height="8" Stretch="Uniform"
                                           Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                                 </Button>
                             </Grid>
@@ -184,15 +224,21 @@
                 </ItemsControl>
             </ScrollViewer>
 
-            <TextBlock VerticalAlignment="Center" HorizontalAlignment="Center" Style="{StaticResource CaptionText}"
-                       TextWrapping="Wrap" TextAlignment="Center" Margin="24"
-                       Visibility="{Binding Games.HasVisibleGames, Converter={StaticResource BoolToVisibility},
-                                    ConverterParameter=invert}"
-                       Text="{Binding Games.EmptyGamesMessage}" />
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24"
+                        Visibility="{Binding Games.HasVisibleGames, Converter={StaticResource BoolToVisibility},
+                                     ConverterParameter=invert}">
+                <Border Style="{StaticResource IconWellStyle}" Width="52" Height="52" CornerRadius="12"
+                        HorizontalAlignment="Center">
+                    <Path Data="{StaticResource IconLibrary}" Width="20" Height="20" Stretch="Uniform"
+                          Fill="{StaticResource TextDisabledBrush}" />
+                </Border>
+                <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" TextAlignment="Center"
+                           MaxWidth="360" Margin="0,12,0,0" Text="{Binding Games.EmptyGamesMessage}" />
+            </StackPanel>
         </Grid>
 
         <!-- Selected game action bar -->
-        <Border Grid.Row="3" Style="{StaticResource CardStyle}" Padding="14,12" Margin="0,4,0,0">
+        <Border Grid.Row="4" Style="{StaticResource CardStyle}" Padding="14" Margin="0,10,0,0">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -201,47 +247,78 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <Border Width="48" Height="48" CornerRadius="12" Background="#FF0B0E12" BorderBrush="#FF1E242C"
-                        BorderThickness="1" VerticalAlignment="Center"
+                <Border Style="{StaticResource IconWellStyle}" Width="56" Height="56" CornerRadius="12"
+                        VerticalAlignment="Center"
                         Visibility="{Binding Games.SelectedGame, Converter={StaticResource NullToVisibility}}">
                     <Border.Clip>
-                        <RectangleGeometry RadiusX="12" RadiusY="12" Rect="0,0,48,48" />
+                        <RectangleGeometry RadiusX="12" RadiusY="12" Rect="0,0,56,56" />
                     </Border.Clip>
-                    <Image Stretch="Uniform" Width="32" Height="32" RenderOptions.BitmapScalingMode="HighQuality"
+                    <Image Stretch="Uniform" Width="40" Height="40" RenderOptions.BitmapScalingMode="HighQuality"
                            Source="{Binding Games.SelectedGame.DisplayIcon}" />
                 </Border>
 
-                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
-                    <TextBlock Style="{StaticResource BodyStrongText}" FontSize="15" TextTrimming="CharacterEllipsis"
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14,0,0,0">
+                    <TextBlock FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                Text="{Binding Location.DisplayName}" />
-                    <TextBlock Style="{StaticResource MonoText}" FontSize="11" Margin="0,4,0,0"
+                    <TextBlock Style="{StaticResource MonoText}" FontSize="11" Margin="0,3,0,0"
                                TextTrimming="CharacterEllipsis" Text="{Binding FiveMPathDisplay}"
                                ToolTip="{Binding FiveMPathFull}" />
-                    <StackPanel Orientation="Horizontal" Margin="0,7,0,0">
-                        <Path Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center"
-                              Data="{Binding InstallStatusLevel, Converter={StaticResource StatusIcon}}"
-                              Fill="{Binding InstallStatusLevel, Converter={StaticResource StatusBrush}}" />
-                        <TextBlock Style="{StaticResource CaptionText}" Foreground="{StaticResource TextPrimaryBrush}"
-                                   FontSize="12" VerticalAlignment="Center" Margin="6,0,0,0"
-                                   Text="{Binding InstallStatusHeadline}" />
-                        <TextBlock Style="{StaticResource CaptionText}" FontSize="12" VerticalAlignment="Center"
-                                   Margin="14,0,0,0" TextTrimming="CharacterEllipsis" MaxWidth="280"
-                                   Text="{Binding GpuName}" />
-                        <Button Style="{StaticResource LinkButton}" Content="Package" Margin="10,0,0,0"
-                                Command="{Binding ShowPackagePickerCommand}" />
-                    </StackPanel>
+                    <WrapPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Border Style="{StaticResource PillBorder}" Margin="0,0,6,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Width="11" Height="11" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"
+                                      Data="{Binding InstallStatusLevel, Converter={StaticResource StatusIcon}}"
+                                      Fill="{Binding InstallStatusLevel, Converter={StaticResource StatusBrush}}" />
+                                <TextBlock FontSize="11.5" VerticalAlignment="Center" Text="{Binding InstallStatusHeadline}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource PillBorder}" Margin="0,0,6,0" ToolTip="{Binding GpuName}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconGpu}" Width="12" Height="12" Stretch="Uniform"
+                                      Fill="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <TextBlock FontSize="11.5" VerticalAlignment="Center" MaxWidth="220"
+                                           TextTrimming="CharacterEllipsis" Text="{Binding GpuName}" />
+                            </StackPanel>
+                        </Border>
+                        <Button Style="{StaticResource ChipButton}" MinHeight="24" Padding="9,0,11,0"
+                                Command="{Binding ShowPackagePickerCommand}" ToolTip="Change package"
+                                AutomationProperties.Name="Change Package">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconPackage}" Width="11" Height="11" Stretch="Uniform"
+                                      VerticalAlignment="Center" Margin="0,0,6,0"
+                                      Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                <TextBlock FontSize="11.5" VerticalAlignment="Center"
+                                           Text="{Binding SelectedPackage, Converter={StaticResource PackageName}}" />
+                            </StackPanel>
+                        </Button>
+                    </WrapPanel>
                 </StackPanel>
 
                 <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Style="{StaticResource GhostButton}" Margin="0,0,8,0" FontSize="11" MinHeight="36"
+                    <Button Style="{StaticResource GhostButton}" Margin="0,0,6,0" FontSize="12" MinHeight="40"
                             Content="{Binding RestoreActionText}" Command="{Binding ShowRestoreConfirmCommand}"
                             Visibility="{Binding CanRestore, Converter={StaticResource BoolToVisibility}}" />
-                    <Button Style="{StaticResource SecondaryButton}" Content="REPAIR" Margin="0,0,8,0" MinHeight="40"
-                            MinWidth="96" FontSize="12" Command="{Binding RepairCommand}"
-                            Visibility="{Binding CanRepair, Converter={StaticResource BoolToVisibility}}" />
-                    <Button Style="{StaticResource PrimaryButton}" MinHeight="40" MinWidth="180" FontSize="13"
-                            Padding="18,8" Content="{Binding PrimaryActionText}"
-                            Command="{Binding PrimaryActionCommand}" IsEnabled="{Binding PrimaryActionEnabled}" />
+                    <Button Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" MinHeight="44" FontSize="12.5"
+                            Padding="14,0" Command="{Binding RepairCommand}" AutomationProperties.Name="Repair"
+                            Visibility="{Binding CanRepair, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconRepair}" Width="13" Height="13" Stretch="Uniform"
+                                  Margin="0,0,8,0" VerticalAlignment="Center"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                            <TextBlock Text="Repair" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource PrimaryButton}" MinHeight="44" MinWidth="190" FontSize="13.5"
+                            Padding="20,0" Command="{Binding PrimaryActionCommand}"
+                            IsEnabled="{Binding PrimaryActionEnabled}"
+                            AutomationProperties.Name="{Binding PrimaryActionText}">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconInstall}" Width="14" Height="14" Stretch="Uniform"
+                                  Margin="0,0,9,0" VerticalAlignment="Center"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                            <TextBlock Text="{Binding PrimaryActionText}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>

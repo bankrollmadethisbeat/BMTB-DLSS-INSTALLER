@@ -45,9 +45,9 @@
                         FontSize="12" />
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
-                    <Button Style="{StaticResource GhostButton}" Content="LATER"
+                    <Button Style="{StaticResource GhostButton}" Content="Later"
                             Command="{Binding Updates.LaterUpdateCommand}" Margin="0,0,10,0" MinWidth="90" />
-                    <Button Style="{StaticResource PrimaryButton}" Content="UPDATE NOW"
+                    <Button Style="{StaticResource PrimaryButton}" Content="Update now"
                             Command="{Binding Updates.UpdateNowCommand}" MinHeight="44" MinWidth="170"
                             Padding="18,10" FontSize="13" />
                 </StackPanel>

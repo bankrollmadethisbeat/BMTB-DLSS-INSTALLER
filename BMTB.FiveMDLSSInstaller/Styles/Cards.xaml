@@ -5,13 +5,13 @@
         <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="CornerRadius" Value="12" />
         <Setter Property="Padding" Value="20" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="Effect">
             <Setter.Value>
-                <DropShadowEffect Color="#000000" BlurRadius="16" ShadowDepth="2"
-                                  Direction="270" Opacity="0.35" />
+                <DropShadowEffect Color="#000000" BlurRadius="18" ShadowDepth="3"
+                                  Direction="270" Opacity="0.28" />
             </Setter.Value>
         </Setter>
     </Style>
@@ -27,7 +27,7 @@
 
     <Style x:Key="DialogCardStyle" TargetType="Border" BasedOn="{StaticResource CardStyle}">
         <Setter Property="Padding" Value="26" />
-        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="CornerRadius" Value="14" />
         <Setter Property="Background" Value="#0F1216" />
         <Setter Property="Effect">
             <Setter.Value>
@@ -35,6 +35,15 @@
                                   Direction="270" Opacity="0.6" />
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- Rounded icon well used for card headers and game artwork -->
+    <Style x:Key="IconWellStyle" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource InsetBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderSubtleBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
 
     <!-- Small status badge, e.g. DETECTED / RECOMMENDED / INSTALLED -->
@@ -49,7 +58,7 @@
 
     <Style x:Key="AccentBadgeBorder" TargetType="Border" BasedOn="{StaticResource BadgeBorder}">
         <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
-        <Setter Property="BorderBrush" Value="#2F4A0B" />
+        <Setter Property="BorderBrush" Value="{StaticResource AccentBorderBrush}" />
     </Style>
 
     <Style x:Key="WarningBadgeBorder" TargetType="Border" BasedOn="{StaticResource BadgeBorder}">
@@ -65,10 +74,20 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
-    <!-- Debug test library tile. Release UI does not use this. -->
-    <Style x:Key="GameTileButtonStyle" TargetType="Button" BasedOn="{StaticResource ButtonBaseStyle}">
-        <Setter Property="Background" Value="#12161B" />
-        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+    <!-- Status pill: icon + short label, e.g. "Write access" with a check -->
+    <Style x:Key="PillBorder" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderSubtleBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="Padding" Value="9,4,11,4" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Test library game card. Release UI does not use this. -->
+    <Style x:Key="GameCardButtonStyle" TargetType="Button" BasedOn="{StaticResource ButtonBaseStyle}">
+        <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderSubtleBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="MinHeight" Value="0" />
@@ -81,18 +100,14 @@
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="16"
-                            ClipToBounds="True"
+                            CornerRadius="10"
                             SnapsToDevicePixels="True">
                         <ContentPresenter />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="#3A434E" />
-                            <Setter TargetName="Bd" Property="Background" Value="#171C22" />
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentHoverBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -111,13 +126,13 @@
                             Background="{StaticResource SurfaceRaisedBrush}"
                             BorderBrush="{StaticResource BorderBrush}"
                             BorderThickness="1"
-                            CornerRadius="12"
+                            CornerRadius="10"
                             Padding="18">
                         <ContentPresenter />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="#3A424E" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />

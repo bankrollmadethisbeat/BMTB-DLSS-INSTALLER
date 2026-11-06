@@ -18,9 +18,9 @@
                        Text="{Binding RestoreConfirmBody}" />
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
-                <Button Style="{StaticResource SecondaryButton}" Content="CANCEL"
+                <Button Style="{StaticResource SecondaryButton}" Content="Cancel"
                         Command="{Binding CloseOverlayCommand}" Margin="0,0,10,0" MinWidth="120" />
-                <Button Style="{StaticResource DangerButton}" Content="RESTORE"
+                <Button Style="{StaticResource DangerButton}" Content="Restore"
                         Command="{Binding RestoreCommand}" MinWidth="140" />
             </StackPanel>
         </StackPanel>

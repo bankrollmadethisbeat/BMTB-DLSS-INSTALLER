@@ -25,11 +25,11 @@
                        Text="The download is verified with SHA-256 before anything is replaced." />
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-                <Button Style="{StaticResource SecondaryButton}" Content="CLOSE"
+                <Button Style="{StaticResource SecondaryButton}" Content="Close"
                         Command="{Binding CloseOverlayCommand}" Margin="0,0,10,0" MinWidth="110"
                         Visibility="{Binding Updates.UpdateReadyToRestart,
                                      Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
-                <Button Style="{StaticResource PrimaryButton}" Content="RESTART AND UPDATE"
+                <Button Style="{StaticResource PrimaryButton}" Content="Restart and update"
                         Command="{Binding Updates.RestartAndUpdateCommand}" MinHeight="44" MinWidth="200"
                         Padding="18,10" FontSize="13"
                         Visibility="{Binding Updates.UpdateReadyToRestart,
