@@ -756,10 +756,10 @@ FIVEM IS RUNNING
 
 ## ⚡ BMTB FiveM DLSS 5 Installer
 
-Current initial release:
+Current release:
 
 ```text
-v1.0.0
+v1.1.0
 ```
 
 Official executable:
@@ -1214,6 +1214,27 @@ New functionality will be delivered through official GitHub Releases.
 ---
 
 # 📜 Version History
+
+## v1.1.0
+
+**Redesign and Reliability Update**
+
+### Added
+
+- Redesigned interface with a cleaner header and step indicator
+- Detection of FiveM updates that overwrite installed DLSS files
+- Live progress while restoring backups
+- Opening the installer twice brings the existing window forward
+
+### Changed
+
+- Backups now live in `%LOCALAPPDATA%\BMTB\FiveMDLSS5\Backups`; existing backups are migrated automatically
+- Installer download is about 30% smaller (435 MB, down from 640 MB)
+- Clearer, sentence-case button labels
+
+### Fixed
+
+- Stability and safety fixes from a full code audit
 
 ## v1.0.0
 

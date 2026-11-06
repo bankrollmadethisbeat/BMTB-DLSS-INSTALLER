@@ -11,7 +11,7 @@ public static class AppConstants
     public const string Tagline = "BMTB — Better Mechanics. Trusted Builds.";
 
     // Incremented alongside Version for support screenshots.
-    public const int BuildNumber = 103;
+    public const int BuildNumber = 104;
 
     public const string InstallManifestFileName = "BMTB_DLSS5.install.json";
     /// Where builds before 1.1 kept backups, inside the game folder. Migrated on first use.

@@ -127,15 +127,15 @@ public class UpdaterTests : IDisposable
         var log = NewLog();
         var store = NewStore(log);
 
-        store.SkipVersion("1.1.0");
+        store.SkipVersion("98.0.0");
 
-        var next = Release("1.2.0");
+        var next = Release("99.0.0");
         store.MarkChecked(next.Version, next);
 
         var result = await Offline(log, store).CheckAsync(userRequested: false);
 
         Assert.Equal(UpdateCheckOutcome.UpdateAvailable, result.Outcome);
-        Assert.Equal("1.2.0", result.Release?.Version);
+        Assert.Equal("99.0.0", result.Release?.Version);
     }
 
     [Fact]
@@ -144,9 +144,9 @@ public class UpdaterTests : IDisposable
         var log = NewLog();
         var store = NewStore(log);
 
-        var release = Release("1.1.0");
+        var release = Release("99.0.0");
         store.MarkChecked(release.Version, release);
-        store.SkipVersion("1.1.0");
+        store.SkipVersion("99.0.0");
 
         var result = await Offline(log, store).CheckAsync(userRequested: false);
 
